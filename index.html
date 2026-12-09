@@ -99,7 +99,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 .hide{display:none!important}
 /* ===== FROTA ===== */
 .subabas{display:flex; gap:6px; margin-bottom:12px}
-.subabas button{flex:1; border:none; border-radius:9px; padding:9px 4px; font-size:11.5px; font-weight:800; background:#e2e8f0; color:#334155; cursor:pointer}
+.subabas button{flex:1; border:none; border-radius:9px; padding:9px 2px; font-size:10px; font-weight:800; background:#e2e8f0; color:#334155; cursor:pointer; white-space:nowrap}
 .subabas button.on{background:var(--azul); color:#fff}
 .mcard{border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; background:#fff}
 .mcard .l1{display:flex; justify-content:space-between; align-items:center; gap:8px}
@@ -145,7 +145,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v6</small></h1>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v7</small></h1>
   <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
@@ -213,9 +213,10 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <!-- FROTA / MANUTENÇÃO -->
 <div class="view" id="v-frota">
   <div class="subabas">
-    <button class="on" id="sa-manut" onclick="subaba('manut')">🔧 MANUTENÇÕES</button>
+    <button class="on" id="sa-manut" onclick="subaba('manut')">🔧 SERVIÇOS</button>
     <button id="sa-req" onclick="subaba('req')">🧾 REQUISIÇÃO</button>
     <button id="sa-forn" onclick="subaba('forn')">👥 PRESTADORES</button>
+    <button id="sa-rel" onclick="subaba('rel')">📊 RELATÓRIO</button>
   </div>
 
   <!-- MANUTENÇÕES -->
@@ -272,6 +273,36 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
     <div class="panel">
       <h2>🗂 Solicitações emitidas</h2>
       <div id="reqLista"></div>
+    </div>
+  </div>
+
+  <!-- RELATÓRIO DA FROTA -->
+  <div id="sv-rel" class="hide">
+    <div class="panel">
+      <h2>📊 Relatório de manutenções</h2>
+      <p class="sub">Escolha o período e como quer o relatório. Ele sai pronto para imprimir ou salvar em PDF.</p>
+      <div class="f2">
+        <label class="f"><i>De</i><input type="date" id="relDe"></label>
+        <label class="f"><i>Até</i><input type="date" id="relAte"></label>
+      </div>
+      <label class="f"><i>O período vale para</i><select id="relBase">
+        <option value="SERVICO">Data do serviço</option>
+        <option value="PAGAMENTO">Data do pagamento</option>
+        <option value="VENCIMENTO">Data de vencimento da solicitação</option>
+      </select></label>
+      <div class="f2">
+        <label class="f"><i>Prestador</i><select id="relForn"></select></label>
+        <label class="f"><i>Situação</i><select id="relStatus">
+          <option value="">TODAS</option><option value="PENDENTE">A PAGAR</option>
+          <option value="SOLICITADO">SOLICITADO</option><option value="PAGO">PAGAS</option>
+        </select></label>
+      </div>
+      <label class="f"><i>Agrupar por</i><select id="relGrupo">
+        <option value="forn">Prestador de serviço</option>
+        <option value="veic">Veículo / Equipamento</option>
+        <option value="data">Data (lista corrida)</option>
+      </select></label>
+      <button class="btn lar bloco" onclick="gerarRelatorio()">🖨 EMITIR RELATÓRIO</button>
     </div>
   </div>
 
@@ -697,7 +728,7 @@ function aba(q){
   if(q==='frota') renderFrota();
 }
 function subaba(q){
-  ['manut','req','forn'].forEach(function(v){
+  ['manut','req','forn','rel'].forEach(function(v){
     document.getElementById('sv-'+v).classList.toggle('hide', v!==q);
     document.getElementById('sa-'+v).classList.toggle('on', v===q);
   });
@@ -906,16 +937,23 @@ function renderFrota(){
   if(!document.getElementById('sv-manut').classList.contains('hide')){ montaSelForn(); renderManut(); }
   if(!document.getElementById('sv-req').classList.contains('hide')){ montaSelForn(); renderReqItens(); renderReqs(); }
   if(!document.getElementById('sv-forn').classList.contains('hide')) renderForn();
+  if(!document.getElementById('sv-rel').classList.contains('hide')){
+    montaSelForn();
+    if(!document.getElementById('relDe').value){
+      document.getElementById('relDe').value = hojeISO().slice(0,7)+'-01';
+      document.getElementById('relAte').value = hojeISO();
+    }
+  }
 }
 function fornOrdenado(){
   return FORN.slice().sort(function(a,b){ return a.nome<b.nome?-1:1; });
 }
 function montaSelForn(){
   var ops = fornOrdenado().map(function(f){ return '<option value="'+f.id+'">'+esc(f.nome)+'</option>'; }).join('');
-  ['mForn','fForn','rForn'].forEach(function(id){
+  ['mForn','fForn','rForn','relForn'].forEach(function(id){
     var el = document.getElementById(id); if(!el) return;
     var v = el.value;
-    el.innerHTML = (id==='mForn'?'<option value="">— escolher —</option>':'<option value="">'+(id==='fForn'?'TODOS':'— escolher —')+'</option>')+ops;
+    el.innerHTML = (id==='fForn'||id==='relForn'?'<option value="">TODOS</option>':'<option value="">— escolher —</option>')+ops;
     if(v) el.value = v;
   });
   var dl='';
@@ -951,8 +989,17 @@ function salvaManut(){
   }
   upFrota('mot_manutencoes', m);
   salvaCache();
-  toast(editManutId?'Manutenção alterada.':'Manutenção lançada — está na lista A PAGAR.');
-  cancelaEdicao();
+  if(editManutId){
+    toast('Manutenção alterada.');
+    cancelaEdicao();
+  }else{
+    /* mantém data, prestador e obra para lançar o próximo serviço em seguida */
+    document.getElementById('mVeic').value='';
+    document.getElementById('mDesc').value='';
+    document.getElementById('mValor').value='';
+    toast('Lançado! Pode lançar o próximo serviço do mesmo prestador — data e prestador ficaram preenchidos.');
+    document.getElementById('mVeic').focus();
+  }
   renderFrota();
 }
 function editaManut(id){
@@ -1148,7 +1195,7 @@ function renderReqs(){
     var f = r.dados && r.dados.fornecedor ? r.dados.fornecedor.nome : '';
     h += '<div class="mcard"><div class="l1"><b>Nº '+String(r.numero).padStart(3,'0')+' — '+esc(f)+'</b><span class="vl">'+fmt$(r.total)+'</span></div>'+
       '<div class="l2">Vencimento: '+dataBR(r.vencimento)+' · '+esc(r.empresa)+(r.obra?' · Obra: '+esc(r.obra):'')+' · '+(r.dados&&r.dados.itens?r.dados.itens.length:0)+' serviço(s)</div>'+
-      '<div class="acoes"><span class="stbadge '+(r.status==='PAGA'?'stb-PAGO':'stb-SOLICITADO')+'">'+(r.status==='PAGA'?'PAGA':'AGUARDANDO PAGAMENTO')+'</span>'+
+      '<div class="acoes"><span class="stbadge '+(r.status==='PAGA'?'stb-PAGO':'stb-SOLICITADO')+'">'+(r.status==='PAGA'?('PAGA'+(r.pago_em?' EM '+dataBR(r.pago_em.slice(0,10)):'')):'AGUARDANDO PAGAMENTO')+'</span>'+
       '<button onclick="imprimeReq(\''+r.id+'\')">🖨 Imprimir</button>'+
       (r.status!=='PAGA'?'<button onclick="pagaReq(\''+r.id+'\')" style="background:#dcfce7">✔ Marcar paga</button><button onclick="tiraReq(\''+r.id+'\')" style="background:#fee2e2">✕</button>':'')+
       '</div></div>';
@@ -1157,7 +1204,7 @@ function renderReqs(){
 }
 function pagaReq(id){
   var r = REQS.filter(function(x){return x.id===id;})[0]; if(!r) return;
-  r.status='PAGA'; r.atualizado_em=new Date().toISOString();
+  r.status='PAGA'; r.pago_em=new Date().toISOString(); r.atualizado_em=r.pago_em;
   upFrota('mot_requisicoes', r);
   MANUT.forEach(function(m){
     if(m.requisicao_id===id){ m.status='PAGO'; m.atualizado_em=new Date().toISOString(); upFrota('mot_manutencoes', m); }
@@ -1209,6 +1256,79 @@ function imprimeReq(id){
   }, 150);
 }
 
+/* ---- relatório da frota ---- */
+function gerarRelatorio(){
+  var de = document.getElementById('relDe').value, ate = document.getElementById('relAte').value;
+  if(!de || !ate){ toast('Escolha o período (de / até).'); return; }
+  if(de > ate){ toast('A data DE não pode ser depois da ATÉ.'); return; }
+  var base = document.getElementById('relBase').value;
+  var ff = document.getElementById('relForn').value;
+  var st = document.getElementById('relStatus').value;
+  var grupo = document.getElementById('relGrupo').value;
+  var reqDe = {};
+  REQS.forEach(function(r){ reqDe[r.id]=r; });
+  var linhas = [];
+  MANUT.forEach(function(m){
+    var r = m.requisicao_id ? reqDe[m.requisicao_id] : null;
+    var pago = r && r.pago_em ? r.pago_em.slice(0,10) : '';
+    var venc = r && r.vencimento ? r.vencimento : '';
+    var dataBase = base==='PAGAMENTO' ? pago : (base==='VENCIMENTO' ? venc : m.data);
+    if(!dataBase || dataBase<de || dataBase>ate) return;
+    if(ff && m.fornecedor_id!==ff) return;
+    if(st && m.status!==st) return;
+    var f = fornDe(m.fornecedor_id);
+    var fn = f ? f.nome : (r && r.dados && r.dados.fornecedor ? r.dados.fornecedor.nome : '?');
+    linhas.push({data:m.data, veiculo:m.veiculo, desc:m.descricao, forn:fn, valor:+m.valor||0,
+      status:m.status, num:r?String(r.numero).padStart(3,'0'):'', venc:venc, pago:pago});
+  });
+  if(!linhas.length){ toast('Nenhum serviço encontrado nesse período com esses filtros.'); return; }
+  var chave = grupo==='forn' ? function(l){return l.forn;} : grupo==='veic' ? function(l){return l.veiculo;} : function(l){return '';};
+  linhas.sort(function(a,b){
+    var ka=chave(a), kb=chave(b);
+    if(ka!==kb) return ka<kb?-1:1;
+    return a.data<b.data?-1:1;
+  });
+  var stTx = {PENDENTE:'A PAGAR', SOLICITADO:'SOLICITADO', PAGO:'PAGO'};
+  var baseTx = base==='PAGAMENTO'?'data de pagamento':(base==='VENCIMENTO'?'data de vencimento':'data do serviço');
+  var h = '<div class="req-folha">'+
+    '<div class="cab"><h1>RELATÓRIO DE MANUTENÇÕES — FROTA</h1><div class="emp">GRUPO TENDAS PLENART<br>Emitido em '+dataBR(hojeISO())+'</div></div>'+
+    '<div class="linha"><span><b>Período:</b> '+dataBR(de)+' a '+dataBR(ate)+' (por '+baseTx+')</span></div>'+
+    (ff?'<div class="linha"><span><b>Prestador:</b> '+esc((fornDe(ff)||{}).nome||'')+'</span></div>':'')+
+    (st?'<div class="linha"><span><b>Situação:</b> '+stTx[st]+'</span></div>':'');
+  var totalGeral=0, grupoAtual=null, subtotal=0, abriu=false;
+  function cabecaTabela(){
+    return '<table><tr><th>Data</th><th>Veículo</th><th>Serviço</th>'+(grupo!=='forn'?'<th>Prestador</th>':'')+
+      '<th>Nº Sol.</th><th>Situação</th><th>Pago em</th><th class="v">Valor</th></tr>';
+  }
+  function fechaGrupo(){
+    if(!abriu) return;
+    h += '<tr class="total"><td colspan="'+(grupo!=='forn'?7:6)+'">SUBTOTAL</td><td class="v">'+fmt$(subtotal)+'</td></tr></table>';
+  }
+  linhas.forEach(function(l){
+    var g = chave(l);
+    if(grupo!=='data' && g!==grupoAtual){
+      fechaGrupo();
+      grupoAtual=g; subtotal=0; abriu=true;
+      h += '<h2>'+esc(g)+'</h2>'+cabecaTabela();
+    }
+    if(grupo==='data' && !abriu){ abriu=true; h += '<h2>SERVIÇOS NO PERÍODO</h2>'+cabecaTabela(); }
+    subtotal += l.valor; totalGeral += l.valor;
+    h += '<tr><td>'+dataBR(l.data)+'</td><td>'+esc(l.veiculo)+'</td><td>'+esc(l.desc)+'</td>'+
+      (grupo!=='forn'?'<td>'+esc(l.forn)+'</td>':'')+
+      '<td>'+(l.num||'—')+'</td><td>'+stTx[l.status]+'</td><td>'+(l.pago?dataBR(l.pago):'—')+'</td><td class="v">'+fmt$(l.valor)+'</td></tr>';
+  });
+  fechaGrupo();
+  h += '<h2>RESUMO</h2><table>'+
+    '<tr><td>Quantidade de serviços</td><td class="v">'+linhas.length+'</td></tr>'+
+    '<tr class="total"><td>TOTAL GERAL</td><td class="v">'+fmt$(totalGeral)+'</td></tr></table></div>';
+  document.getElementById('printArea').innerHTML = h;
+  document.body.classList.add('imprimindo');
+  setTimeout(function(){
+    window.print();
+    setTimeout(function(){ document.body.classList.remove('imprimindo'); }, 500);
+  }, 150);
+}
+
 /* prestadores da planilha FORNECEDORES_FROTA — entram sozinhos na primeira vez */
 var SEED_FORN = [{"nome": "MC REFRIGERAÇÃOE ELETRICA AUTOMOTIVA - MAYCON A CASTRO ( ITAU)", "pix": "17025282782", "contato": ""}, {"nome": "ALVAIR & ALESSANDRO", "pix": "21999713050", "contato": ""}, {"nome": "DUDA PNEUS", "pix": "29446785000102", "contato": ""}, {"nome": "MARCOS PAULO CARVALHO - SIRI TRUCK", "pix": "21971384939", "contato": ""}, {"nome": "REFORMAUTO-REFORMADORA DE VEICULOS DE R B LTDA", "pix": "BANCO DO BRASIL AG:0627-0 C/C:1133-9", "contato": ""}, {"nome": "RICO REBOQUE DE REMOÇÃO E GUARDA LTDA", "pix": "ITAU: AGENCIA: 3133 C.C 52470-6", "contato": ""}, {"nome": "RONALDO XAVIER PEREIRA - LAVADOR POSTO OLIVEIRA RIO BONITO", "pix": "0 2216998729", "contato": ""}, {"nome": "SCAP D ANICA PECAS E ACESSORIOS", "pix": "31146665000131", "contato": ""}, {"nome": "SERVICOS DE DE REFORMAS - GENERAL REFOREN", "pix": "20517719000101", "contato": ""}, {"nome": "PAULO RICARDO ( POSTO OLIVEIRA- BORRACHEIRO)", "pix": "21998711450", "contato": ""}, {"nome": "BURUNGA / BORRACHEIRO", "pix": "16850587/0001-68", "contato": ""}, {"nome": "LUIZ LAVADOR ( CARLOS PEREIRA JUSTINO)", "pix": "21972584843", "contato": ""}, {"nome": "REFORMADORA OPÇÃO ( ANDERSON PIRES DA CUNHA)", "pix": "21972884517", "contato": ""}, {"nome": "WILLIAN SIQUEIRA ( BORRACJHEIRO RIO BONITO)", "pix": "14967377000129", "contato": "21973355872"}, {"nome": "AUTO SOCORRO RIBEIRO ( MARILANE CONCEICAO GUERRA RIBEIRO)", "pix": "21996595357", "contato": ""}, {"nome": "MUNDO DO CAMINHAO", "pix": "11726521000147", "contato": ""}, {"nome": "DIESEL BELO ( RAFAEL DA SILVA MACHADO - EM FRENTE A SAMU)", "pix": "DIESELBELO@GMAIL.COM", "contato": ""}, {"nome": "ERINALDO PEREIRA LEMOS ( G LEMOS )", "pix": "41178840000126", "contato": ""}, {"nome": "ALEX SIQUEIRA FERREIRA( BORRACHEIRO RIO BONITO)", "pix": "21997986795", "contato": ""}, {"nome": "BRAVO LOCACAO", "pix": "43592966000178", "contato": ""}, {"nome": "REFORMADORA OPCAO(OFICINA DE NORATO)", "pix": "21 972884517", "contato": ""}, {"nome": "BORRACHARIA DOS CAMINHONEIROS ( BRUNO DE SOUZA)", "pix": "", "contato": ""}, {"nome": "GENERAL REFORM ( FABINHO LAVAJATO)", "pix": "205177190001-01", "contato": "2199750511"}, {"nome": "BRUNO DE SOUZA MOTA ORLANDO ( BORRACHARIA DOS CAMINHONEIROS)", "pix": "CNPJ 115310630001 90", "contato": ""}, {"nome": "CHIRIÚ ELETRICISTA ( ALOISIO DA SILVA FREITAS )", "pix": "21995631381", "contato": ""}, {"nome": "SILVIO LOPES PEREIRA ( OFICINA BOQUEIRÃO)", "pix": "Banco Mercado Pago - Conta 10848202567", "contato": ""}, {"nome": "GENIVALDO SILVA PINTO ( MECANICO)", "pix": "7265863747", "contato": ""}, {"nome": "RENOCASON EVENTOS E MANUTENCAO (MAQ. VULCANIZAÇÃO)", "pix": "16.848.424.0001-40", "contato": ""}, {"nome": "CLEZIO ( BATERIAS)", "pix": "", "contato": ""}, {"nome": "PAI E FILHO PINTURA AUTOMOTIVA ( RIO DO OURO) (PEDRO LUCAS DE OLIVEIRA MENDONCA)", "pix": "21967318884", "contato": ""}, {"nome": "LEONARDO ALEXANDRIA AMARO ( MAN. EMPILHADEIRA)", "pix": "1165294877", "contato": ""}, {"nome": "CABELINHO (LAVADOR) AUTO ESTETICA", "pix": "21989499542", "contato": ""}, {"nome": "LAVA JATO DO PIAUI (CARLOS EDUARDO PEREIRA)", "pix": "21971318555", "contato": ""}, {"nome": "SOS PAI E FILHO ( TRANSPORTADORA EMPILHADEIRA)", "pix": "61973538000177", "contato": ""}, {"nome": "ATR PECAS DIESEL", "pix": "54368486000144", "contato": ""}, {"nome": "ALPM MAT DE CONSTRUCAO", "pix": "568743000162", "contato": ""}, {"nome": "JOAO MARCOS REIS AZEVEDO", "pix": "21997264921", "contato": ""}, {"nome": "MW DIAGNOSTICOS DIESEL REPAIR ( MURILO)", "pix": "2259352000107", "contato": "21993000270"}, {"nome": "O JARDINEIRO MAQUINAS E EQUIP AGRICOLAS LTDA", "pix": "21999921264", "contato": ""}, {"nome": "TATIANA CONCEICAO DE SOUZA RODRIGUES", "pix": "21999921264", "contato": ""}];
 function semearForn(){
@@ -1225,7 +1345,7 @@ function semearForn(){
 /* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
 function diagnostico(){
   var res = [];
-  res.push('ℹ Versão do sistema: v6 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
+  res.push('ℹ Versão do sistema: v7 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
   res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
     : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
   var terminou = false;
