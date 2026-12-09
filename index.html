@@ -107,7 +107,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v4</small></h1>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v5</small></h1>
   <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
@@ -731,6 +731,7 @@ function fechaFicha(){
 /* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
 function diagnostico(){
   var res = [];
+  res.push('ℹ Versão do sistema: v5 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
   res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
     : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
   var terminou = false;
@@ -746,7 +747,9 @@ function diagnostico(){
     } else if(/PGRST205|42P01|does not exist|schema cache/i.test(o.tx) || o.s===404){
       res.push('✘ As tabelas NÃO existem nesse projeto — falta rodar o arquivo supabase-escala-motoristas.sql no SQL Editor e apertar F5 aqui.');
     } else if(o.s===401 || o.s===403 || /invalid api key|jwt/i.test(o.tx)){
-      res.push('✘ A chave anon foi recusada (erro '+o.s+') — confere em Settings → API Keys e me manda a chave de novo.');
+      res.push('✘ A chave foi recusada (erro '+o.s+').');
+      res.push('📄 Resposta do Supabase: '+(o.tx||'(vazia)').slice(0,180));
+      res.push('➡ Manda um print desta tela para o Claude.');
     } else {
       res.push('? O Supabase respondeu com erro '+o.s+': '+o.tx.slice(0,120));
     }
