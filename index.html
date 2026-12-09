@@ -97,17 +97,55 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 .prevdia{font-size:12px; padding:6px 2px; border-bottom:1px dashed var(--line); line-height:1.5}
 .prevdia b{color:var(--azul)}
 .hide{display:none!important}
+/* ===== FROTA ===== */
+.subabas{display:flex; gap:6px; margin-bottom:12px}
+.subabas button{flex:1; border:none; border-radius:9px; padding:9px 4px; font-size:11.5px; font-weight:800; background:#e2e8f0; color:#334155; cursor:pointer}
+.subabas button.on{background:var(--azul); color:#fff}
+.mcard{border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; background:#fff}
+.mcard .l1{display:flex; justify-content:space-between; align-items:center; gap:8px}
+.mcard .l1 b{font-size:13.5px}
+.mcard .l1 .vl{font-size:14px; font-weight:800; color:var(--azul); white-space:nowrap}
+.mcard .l2{font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.5}
+.mcard .acoes{display:flex; gap:6px; margin-top:8px}
+.mcard .acoes button{border:none; border-radius:7px; padding:6px 10px; font-size:11px; font-weight:700; cursor:pointer; background:#e2e8f0; color:#334155}
+.stbadge{font-size:9.5px; font-weight:800; padding:3px 8px; border-radius:20px; color:#fff; white-space:nowrap}
+.stb-PENDENTE{background:var(--mt)} .stb-SOLICITADO{background:var(--fo)} .stb-PAGO{background:var(--t)}
+.chkitem{display:flex; align-items:center; gap:9px; padding:8px 4px; border-bottom:1px solid var(--line); font-size:12.5px}
+.chkitem input{width:19px; height:19px}
+.chkitem .d{flex:1; line-height:1.4}
+.chkitem .v{font-weight:800; white-space:nowrap}
+.f2{display:flex; gap:8px}
+.f2 .f{flex:1}
+#printArea{display:none}
 @media print{
   .topo,.abas,.legenda,.banner{display:none!important}
   body{padding:0; background:#fff}
   .gradewrap{max-height:none; overflow:visible; border:none}
+  body.imprimindo .view,body.imprimindo .toast,body.imprimindo .ficha,body.imprimindo .escuro{display:none!important}
+  body.imprimindo #printArea{display:block!important}
 }
+/* folha da requisição */
+.req-folha{font-family:Arial,Helvetica,sans-serif; color:#111; max-width:720px; margin:0 auto; font-size:13px}
+.req-folha .cab{display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0f2b46; padding-bottom:8px; margin-bottom:12px}
+.req-folha .cab h1{font-size:19px; margin:0; color:#0f2b46}
+.req-folha .cab .emp{font-size:12px; font-weight:700; text-align:right; line-height:1.4}
+.req-folha h2{font-size:13px; background:#eef2f7; border-left:4px solid #0f2b46; padding:5px 8px; margin:14px 0 7px}
+.req-folha .linha{display:flex; gap:14px; margin-bottom:4px}
+.req-folha .linha b{min-width:185px; display:inline-block}
+.req-folha table{width:100%; border-collapse:collapse; margin-top:4px}
+.req-folha th,.req-folha td{border:1px solid #9aa8b8; padding:6px 7px; font-size:12px; text-align:left}
+.req-folha th{background:#eef2f7}
+.req-folha td.v,.req-folha th.v{text-align:right; white-space:nowrap}
+.req-folha .total td{font-weight:800; background:#f6f8fc}
+.req-folha .docs{line-height:2}
+.req-folha .ass{margin-top:46px; display:flex; gap:40px}
+.req-folha .ass div{flex:1; border-top:1px solid #111; text-align:center; padding-top:5px; font-size:11px}
 </style>
 </head>
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v5</small></h1>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v6</small></h1>
   <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
@@ -172,12 +210,105 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
   </div>
 </div>
 
+<!-- FROTA / MANUTENÇÃO -->
+<div class="view" id="v-frota">
+  <div class="subabas">
+    <button class="on" id="sa-manut" onclick="subaba('manut')">🔧 MANUTENÇÕES</button>
+    <button id="sa-req" onclick="subaba('req')">🧾 REQUISIÇÃO</button>
+    <button id="sa-forn" onclick="subaba('forn')">👥 PRESTADORES</button>
+  </div>
+
+  <!-- MANUTENÇÕES -->
+  <div id="sv-manut">
+    <div class="panel">
+      <h2>🔧 Lançar manutenção</h2>
+      <div class="f2">
+        <label class="f"><i>Data</i><input type="date" id="mData"></label>
+        <label class="f"><i>Veículo / Equipamento</i><input id="mVeic" list="dlVeic" placeholder="Placa, empilhadeira…"></label>
+      </div>
+      <datalist id="dlVeic"></datalist>
+      <label class="f"><i>Prestador de serviço</i><select id="mForn"></select></label>
+      <label class="f"><i>Serviço prestado / Descrição</i><input id="mDesc" placeholder="Ex.: troca de óleo e filtros"></label>
+      <div class="f2">
+        <label class="f"><i>Valor (R$)</i><input type="number" step="0.01" id="mValor" placeholder="0,00"></label>
+        <label class="f"><i>Obra / Evento (opcional)</i><input id="mObra" placeholder="Ex.: FROTA, nº da OS…"></label>
+      </div>
+      <button class="btn bloco" id="mBtn" onclick="salvaManut()">LANÇAR MANUTENÇÃO</button>
+      <button class="btn cinza bloco hide" id="mCancela" style="margin-top:8px" onclick="cancelaEdicao()">CANCELAR EDIÇÃO</button>
+    </div>
+    <div class="panel">
+      <h2>📋 Manutenções lançadas</h2>
+      <div class="f2">
+        <label class="f"><i>Situação</i><select id="fStatus" onchange="renderManut()">
+          <option value="">TODAS</option><option value="PENDENTE">A PAGAR (pendente)</option>
+          <option value="SOLICITADO">PAGAMENTO SOLICITADO</option><option value="PAGO">PAGAS</option>
+        </select></label>
+        <label class="f"><i>Prestador</i><select id="fForn" onchange="renderManut()"></select></label>
+      </div>
+      <div id="manutLista"></div>
+    </div>
+  </div>
+
+  <!-- REQUISIÇÃO -->
+  <div id="sv-req" class="hide">
+    <div class="panel">
+      <h2>🧾 Nova solicitação de pagamento</h2>
+      <p class="sub">Escolha o prestador, marque os serviços e imprima a solicitação no padrão da Plenart.</p>
+      <label class="f"><i>Prestador de serviço</i><select id="rForn" onchange="renderReqItens()"></select></label>
+      <div id="rItens"></div>
+      <div id="rForm" class="hide">
+        <div class="f2">
+          <label class="f"><i>Data de vencimento</i><input type="date" id="rVenc"></label>
+          <label class="f"><i>Lançamento Actloc</i><select id="rEmp"><option>PLENART</option><option>NOVA TENDAS</option></select></label>
+        </div>
+        <label class="f"><i>Obra</i><input id="rObra" placeholder="Ex.: FROTA"></label>
+        <div class="f2">
+          <label class="f"><i>Documentação</i><select id="rDoc"><option value="SEM">Sem documentação fiscal</option><option value="NF">Nota fiscal</option><option value="RECIBO">Recibo</option></select></label>
+          <label class="f"><i>Nº da nota (se tiver)</i><input id="rDocNum"></label>
+        </div>
+        <button class="btn verde bloco" onclick="gerarRequisicao()">GERAR E IMPRIMIR</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>🗂 Solicitações emitidas</h2>
+      <div id="reqLista"></div>
+    </div>
+  </div>
+
+  <!-- PRESTADORES -->
+  <div id="sv-forn" class="hide">
+    <div class="panel">
+      <h2>👥 Prestador de serviço</h2>
+      <label class="f"><i>Fornecedor / Razão social</i><input id="pNome"></label>
+      <div class="f2">
+        <label class="f"><i>CPF / CNPJ</i><input id="pDoc"></label>
+        <label class="f"><i>Contato</i><input id="pCont" placeholder="Telefone"></label>
+      </div>
+      <div class="f2">
+        <label class="f"><i>Chave PIX</i><input id="pPix"></label>
+        <label class="f"><i>Tipo de chave</i><select id="pTipo"><option value=""></option><option>CELULAR</option><option>CPF</option><option>CNPJ</option><option>E-MAIL</option><option>CHAVE ALEATÓRIA</option><option>DADOS BANCÁRIOS</option></select></label>
+      </div>
+      <label class="f"><i>Titular da chave (se for outro nome)</i><input id="pTit"></label>
+      <button class="btn bloco" id="pBtn" onclick="salvaForn()">ADICIONAR PRESTADOR</button>
+      <button class="btn cinza bloco hide" id="pCancela" style="margin-top:8px" onclick="cancelaForn()">CANCELAR EDIÇÃO</button>
+    </div>
+    <div class="panel">
+      <h2>📒 Cadastrados</h2>
+      <label class="f"><i>Buscar</i><input id="pBusca" oninput="renderForn()" placeholder="Nome do prestador…"></label>
+      <div id="fornLista"></div>
+    </div>
+  </div>
+</div>
+
 <div class="abas">
   <button class="on" id="ab-escala" onclick="aba('escala')"><i>📅</i>ESCALA</button>
   <button id="ab-sugestao" onclick="aba('sugestao')"><i>⭐</i>SUGESTÃO</button>
   <button id="ab-relatorio" onclick="aba('relatorio')"><i>📊</i>RELATÓRIO</button>
   <button id="ab-motoristas" onclick="aba('motoristas')"><i>👤</i>MOTORISTAS</button>
+  <button id="ab-frota" onclick="aba('frota')"><i>🔧</i>FROTA</button>
 </div>
+
+<div id="printArea"></div>
 
 <!-- FICHA DO DIA -->
 <div class="escuro" id="escuro" onclick="fechaFicha()"></div>
@@ -250,12 +381,12 @@ function dataBR(iso){ return iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,
 /* ================== CACHE OFFLINE + FILA ================== */
 var FILA = [];
 function salvaCache(){
-  try{ localStorage.setItem(CACHE_KEY, JSON.stringify({mot:MOT, marcas:MARCAS, minimo:MINIMO, fila:FILA})); }catch(e){}
+  try{ localStorage.setItem(CACHE_KEY, JSON.stringify({mot:MOT, marcas:MARCAS, minimo:MINIMO, fila:FILA, forn:FORN, manut:MANUT, reqs:REQS})); }catch(e){}
 }
 function carregaCache(){
   try{
     var c = JSON.parse(localStorage.getItem(CACHE_KEY)||'null');
-    if(c){ MOT=c.mot||[]; MARCAS=c.marcas||{}; MINIMO=c.minimo||6; FILA=c.fila||[]; }
+    if(c){ MOT=c.mot||[]; MARCAS=c.marcas||{}; MINIMO=c.minimo||6; FILA=c.fila||[]; FORN=c.forn||[]; MANUT=c.manut||[]; REQS=c.reqs||[]; }
   }catch(e){}
 }
 function enfileira(op){ FILA.push(op); salvaCache(); despacha(); }
@@ -296,11 +427,17 @@ function nuvemCarregar(){
   return Promise.all([
     sb.from('mot_motoristas').select('*').order('ordem'),
     sb.from('mot_marcas').select('chave,status,obs'),
-    sb.from('mot_config').select('*')
+    sb.from('mot_config').select('*'),
+    sb.from('mot_fornecedores').select('*'),
+    sb.from('mot_manutencoes').select('*'),
+    sb.from('mot_requisicoes').select('*')
   ]).then(function(rs){
     if(rs[0].error || rs[1].error){ setNuvem(false, motivoErro(rs[0].error || rs[1].error)); return; }
     var pend = {};
-    FILA.forEach(function(op){ if(op.tab==='mot_marcas') pend[op.row?op.row.chave:op.val]=1; if(op.tab==='mot_motoristas') pend[op.row?op.row.id:op.val]=1; });
+    FILA.forEach(function(op){
+      if(op.tab==='mot_marcas') pend[op.row?op.row.chave:op.val]=1;
+      else pend[op.row?op.row.id:op.val]=1;
+    });
     MOT = (rs[0].data||[]).filter(function(m){ return !pend[m.id]; })
       .concat(MOT.filter(function(m){ return pend[m.id]; }));
     MOT.sort(function(a,b){ return (a.ordem||0)-(b.ordem||0); });
@@ -309,9 +446,17 @@ function nuvemCarregar(){
     Object.keys(MARCAS).forEach(function(k){ if(pend[k]) novas[k]=MARCAS[k]; });
     MARCAS = novas;
     (rs[2].data||[]).forEach(function(c){ if(c.chave==='minimo_dia' && c.dados && c.dados.valor) MINIMO=+c.dados.valor; });
+    function mescla(serv, local){
+      return (serv||[]).filter(function(x){ return !pend[x.id]; })
+        .concat(local.filter(function(x){ return pend[x.id]; }));
+    }
+    if(!rs[3].error) FORN  = mescla(rs[3].data, FORN);
+    if(!rs[4].error) MANUT = mescla(rs[4].data, MANUT);
+    if(!rs[5].error) REQS  = mescla(rs[5].data, REQS);
     setNuvem(true);
     salvaCache();
-    return semear();
+    semear();
+    if(!rs[3].error) semearForn();
   }).catch(function(){ setNuvem(false); });
 }
 function escutar(){
@@ -335,10 +480,22 @@ function escutar(){
       .on('postgres_changes', {event:'*', schema:'public', table:'mot_config'}, function(p){
         if(p.new && p.new.chave==='minimo_dia' && p.new.dados && p.new.dados.valor){ MINIMO=+p.new.dados.valor; montaMinimo(); }
       })
+      .on('postgres_changes', {event:'*', schema:'public', table:'mot_fornecedores'}, function(p){ aplicaLista(FORN, p, function(l){FORN=l;}); })
+      .on('postgres_changes', {event:'*', schema:'public', table:'mot_manutencoes'},  function(p){ aplicaLista(MANUT, p, function(l){MANUT=l;}); })
+      .on('postgres_changes', {event:'*', schema:'public', table:'mot_requisicoes'}, function(p){ aplicaLista(REQS, p, function(l){REQS=l;}); })
       .subscribe();
   }catch(e){}
 }
 
+function aplicaLista(lista, p, poe){
+  if(p.eventType==='DELETE'){ if(p.old && p.old.id) poe(lista.filter(function(x){return x.id!==p.old.id;})); }
+  else if(p.new && p.new.id){
+    var achou=false;
+    for(var i=0;i<lista.length;i++) if(lista[i].id===p.new.id){ lista[i]=p.new; achou=true; }
+    if(!achou) lista.push(p.new);
+  }
+  salvaCache(); renderFrota();
+}
 /* primeira vez com o banco vazio: entra a planilha de dezembro sozinha */
 function semear(){
   if(MOT.length) return;
@@ -530,13 +687,21 @@ function aplicaGerar(){
 
 /* ================== TELAS ================== */
 function aba(q){
-  ['escala','sugestao','relatorio','motoristas'].forEach(function(v){
+  ['escala','sugestao','relatorio','motoristas','frota'].forEach(function(v){
     document.getElementById('v-'+v).classList.toggle('on', v===q);
     document.getElementById('ab-'+v).classList.toggle('on', v===q);
   });
   if(q==='sugestao') renderSugestao();
   if(q==='relatorio') renderRelatorio();
   if(q==='motoristas') renderMotoristas();
+  if(q==='frota') renderFrota();
+}
+function subaba(q){
+  ['manut','req','forn'].forEach(function(v){
+    document.getElementById('sv-'+v).classList.toggle('hide', v!==q);
+    document.getElementById('sa-'+v).classList.toggle('on', v===q);
+  });
+  renderFrota();
 }
 function mudaMes(n){
   var a=+mesAno.slice(0,4), m=+mesAno.slice(5,7)+n;
@@ -551,6 +716,7 @@ function renderTudo(){
   if(document.getElementById('v-sugestao').classList.contains('on')) renderSugestao();
   if(document.getElementById('v-relatorio').classList.contains('on')) renderRelatorio();
   if(document.getElementById('v-motoristas').classList.contains('on')) renderMotoristas();
+  renderFrota();
 }
 function renderBanner(){
   var hoje = hojeISO();
@@ -728,10 +894,338 @@ function fechaFicha(){
   document.getElementById('ficha').classList.remove('on');
 }
 
+/* ================== FROTA: MANUTENÇÕES / PRESTADORES / REQUISIÇÕES ================== */
+var FORN = [], MANUT = [], REQS = [];
+var editManutId = null, editFornId = null;
+function novoId(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function fmt$(v){ return 'R$ ' + (+v||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fornDe(id){ return FORN.filter(function(f){return f.id===id;})[0] || null; }
+function upFrota(tab, row){ enfileira({t:'up', tab:tab, pk:'id', row:row}); }
+function renderFrota(){
+  if(!document.getElementById('v-frota').classList.contains('on')) return;
+  if(!document.getElementById('sv-manut').classList.contains('hide')){ montaSelForn(); renderManut(); }
+  if(!document.getElementById('sv-req').classList.contains('hide')){ montaSelForn(); renderReqItens(); renderReqs(); }
+  if(!document.getElementById('sv-forn').classList.contains('hide')) renderForn();
+}
+function fornOrdenado(){
+  return FORN.slice().sort(function(a,b){ return a.nome<b.nome?-1:1; });
+}
+function montaSelForn(){
+  var ops = fornOrdenado().map(function(f){ return '<option value="'+f.id+'">'+esc(f.nome)+'</option>'; }).join('');
+  ['mForn','fForn','rForn'].forEach(function(id){
+    var el = document.getElementById(id); if(!el) return;
+    var v = el.value;
+    el.innerHTML = (id==='mForn'?'<option value="">— escolher —</option>':'<option value="">'+(id==='fForn'?'TODOS':'— escolher —')+'</option>')+ops;
+    if(v) el.value = v;
+  });
+  var dl='';
+  var vistos={};
+  MANUT.forEach(function(m){ if(m.veiculo && !vistos[m.veiculo]){ vistos[m.veiculo]=1; dl+='<option value="'+esc(m.veiculo)+'">'; } });
+  document.getElementById('dlVeic').innerHTML = dl;
+}
+function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ---- manutenções ---- */
+function salvaManut(){
+  var data = document.getElementById('mData').value;
+  var veic = document.getElementById('mVeic').value.trim().toUpperCase();
+  var fid  = document.getElementById('mForn').value;
+  var desc = document.getElementById('mDesc').value.trim().toUpperCase();
+  var val  = parseFloat(document.getElementById('mValor').value);
+  var obra = document.getElementById('mObra').value.trim().toUpperCase();
+  if(!data){ toast('Coloque a data.'); return; }
+  if(!veic){ toast('Coloque o veículo ou equipamento.'); return; }
+  if(!fid){ toast('Escolha o prestador de serviço (cadastre na aba PRESTADORES se precisar).'); return; }
+  if(!desc){ toast('Descreva o serviço.'); return; }
+  if(!(val>0)){ toast('Coloque o valor.'); return; }
+  var m;
+  if(editManutId){
+    m = MANUT.filter(function(x){return x.id===editManutId;})[0];
+    if(!m) return;
+    m.data=data; m.veiculo=veic; m.fornecedor_id=fid; m.descricao=desc; m.valor=val; m.obra=obra;
+    m.atualizado_em=new Date().toISOString();
+  }else{
+    m = {id:novoId('m'), data:data, veiculo:veic, fornecedor_id:fid, descricao:desc, valor:val, obra:obra,
+         status:'PENDENTE', requisicao_id:'', criado_em:new Date().toISOString(), atualizado_em:new Date().toISOString()};
+    MANUT.push(m);
+  }
+  upFrota('mot_manutencoes', m);
+  salvaCache();
+  toast(editManutId?'Manutenção alterada.':'Manutenção lançada — está na lista A PAGAR.');
+  cancelaEdicao();
+  renderFrota();
+}
+function editaManut(id){
+  var m = MANUT.filter(function(x){return x.id===id;})[0]; if(!m) return;
+  editManutId = id;
+  document.getElementById('mData').value = m.data;
+  document.getElementById('mVeic').value = m.veiculo;
+  document.getElementById('mForn').value = m.fornecedor_id;
+  document.getElementById('mDesc').value = m.descricao;
+  document.getElementById('mValor').value = m.valor;
+  document.getElementById('mObra').value = m.obra||'';
+  document.getElementById('mBtn').textContent = 'SALVAR ALTERAÇÃO';
+  document.getElementById('mCancela').classList.remove('hide');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function cancelaEdicao(){
+  editManutId = null;
+  document.getElementById('mData').value = hojeISO();
+  document.getElementById('mVeic').value = '';
+  document.getElementById('mDesc').value = '';
+  document.getElementById('mValor').value = '';
+  document.getElementById('mObra').value = '';
+  document.getElementById('mForn').value = '';
+  document.getElementById('mBtn').textContent = 'LANÇAR MANUTENÇÃO';
+  document.getElementById('mCancela').classList.add('hide');
+}
+function tiraManut(id){
+  var m = MANUT.filter(function(x){return x.id===id;})[0]; if(!m) return;
+  if(m.status!=='PENDENTE'){ toast('Essa manutenção já entrou numa solicitação. Exclua a solicitação primeiro.'); return; }
+  if(!confirm('Excluir essa manutenção?')) return;
+  MANUT = MANUT.filter(function(x){return x.id!==id;});
+  enfileira({t:'del', tab:'mot_manutencoes', pk:'id', val:id});
+  salvaCache(); renderFrota();
+}
+function renderManut(){
+  if(!document.getElementById('mData').value) document.getElementById('mData').value = hojeISO();
+  var st = document.getElementById('fStatus').value, ff = document.getElementById('fForn').value;
+  var lista = MANUT.slice().sort(function(a,b){ return a.data<b.data?1:-1; });
+  var h='', tot=0, n=0;
+  lista.forEach(function(m){
+    if(st && m.status!==st) return;
+    if(ff && m.fornecedor_id!==ff) return;
+    var f = fornDe(m.fornecedor_id);
+    tot += +m.valor||0; n++;
+    h += '<div class="mcard"><div class="l1"><b>'+esc(m.veiculo)+'</b><span class="vl">'+fmt$(m.valor)+'</span></div>'+
+      '<div class="l2">'+dataBR(m.data)+' · '+esc(m.descricao)+'<br>'+(f?esc(f.nome):'?')+(m.obra?' · Obra: '+esc(m.obra):'')+'</div>'+
+      '<div class="acoes"><span class="stbadge stb-'+m.status+'">'+(m.status==='PENDENTE'?'A PAGAR':m.status==='SOLICITADO'?'SOLICITADO':'PAGO')+'</span>'+
+      (m.status==='PENDENTE'?'<button onclick="editaManut(\''+m.id+'\')">✏ Editar</button><button onclick="tiraManut(\''+m.id+'\')" style="background:#fee2e2">✕</button>':'')+
+      '</div></div>';
+  });
+  document.getElementById('manutLista').innerHTML =
+    (n?'<p class="sub">'+n+' serviço(s) · total '+fmt$(tot)+'</p>':'')+(h||'<p class="sub">Nenhuma manutenção aqui.</p>');
+}
+
+/* ---- prestadores ---- */
+function salvaForn(){
+  var nome = document.getElementById('pNome').value.trim().toUpperCase();
+  if(!nome){ toast('Escreva o nome do prestador.'); return; }
+  var f;
+  if(editFornId){ f = fornDe(editFornId); if(!f) return; }
+  else{
+    if(FORN.some(function(x){return x.nome===nome;})){ toast('Esse prestador já está cadastrado.'); return; }
+    f = {id:novoId('f'), criado_em:new Date().toISOString()};
+    FORN.push(f);
+  }
+  f.nome=nome;
+  f.cpfcnpj=document.getElementById('pDoc').value.trim();
+  f.contato=document.getElementById('pCont').value.trim();
+  f.pix=document.getElementById('pPix').value.trim();
+  f.tipo_pix=document.getElementById('pTipo').value;
+  f.titular=document.getElementById('pTit').value.trim().toUpperCase();
+  upFrota('mot_fornecedores', f);
+  salvaCache();
+  toast(editFornId?'Prestador alterado.':'Prestador cadastrado.');
+  cancelaForn(); renderForn(); montaSelForn();
+}
+function editaForn(id){
+  var f = fornDe(id); if(!f) return;
+  editFornId = id;
+  document.getElementById('pNome').value=f.nome;
+  document.getElementById('pDoc').value=f.cpfcnpj||'';
+  document.getElementById('pCont').value=f.contato||'';
+  document.getElementById('pPix').value=f.pix||'';
+  document.getElementById('pTipo').value=f.tipo_pix||'';
+  document.getElementById('pTit').value=f.titular||'';
+  document.getElementById('pBtn').textContent='SALVAR ALTERAÇÃO';
+  document.getElementById('pCancela').classList.remove('hide');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function cancelaForn(){
+  editFornId=null;
+  ['pNome','pDoc','pCont','pPix','pTit'].forEach(function(i){ document.getElementById(i).value=''; });
+  document.getElementById('pTipo').value='';
+  document.getElementById('pBtn').textContent='ADICIONAR PRESTADOR';
+  document.getElementById('pCancela').classList.add('hide');
+}
+function tiraForn(id){
+  if(MANUT.some(function(m){return m.fornecedor_id===id;})){ toast('Esse prestador tem manutenções lançadas — não dá para excluir.'); return; }
+  var f = fornDe(id);
+  if(!confirm('Excluir '+(f?f.nome:'')+'?')) return;
+  FORN = FORN.filter(function(x){return x.id!==id;});
+  enfileira({t:'del', tab:'mot_fornecedores', pk:'id', val:id});
+  salvaCache(); renderForn(); montaSelForn();
+}
+function renderForn(){
+  var b = (document.getElementById('pBusca').value||'').toUpperCase();
+  var h='';
+  fornOrdenado().forEach(function(f){
+    if(b && f.nome.indexOf(b)<0) return;
+    h += '<div class="mcard"><div class="l1"><b>'+esc(f.nome)+'</b></div>'+
+      '<div class="l2">'+(f.cpfcnpj?'CPF/CNPJ: '+esc(f.cpfcnpj)+'<br>':'')+
+      (f.pix?'PIX: '+esc(f.pix)+(f.tipo_pix?' ('+esc(f.tipo_pix)+')':''):'<i>sem chave PIX cadastrada</i>')+
+      (f.titular?'<br>Titular: '+esc(f.titular):'')+(f.contato?'<br>Contato: '+esc(f.contato):'')+'</div>'+
+      '<div class="acoes"><button onclick="editaForn(\''+f.id+'\')">✏ Editar</button><button onclick="tiraForn(\''+f.id+'\')" style="background:#fee2e2">✕</button></div></div>';
+  });
+  document.getElementById('fornLista').innerHTML = h || '<p class="sub">Nenhum prestador.</p>';
+}
+
+/* ---- requisição de pagamento ---- */
+function renderReqItens(){
+  var fid = document.getElementById('rForn').value;
+  var box = document.getElementById('rItens'), form = document.getElementById('rForm');
+  if(!fid){ box.innerHTML=''; form.classList.add('hide'); return; }
+  var pend = MANUT.filter(function(m){ return m.fornecedor_id===fid && m.status==='PENDENTE'; })
+                  .sort(function(a,b){ return a.data<b.data?-1:1; });
+  if(!pend.length){ box.innerHTML='<p class="sub">Esse prestador não tem serviço A PAGAR. Lance a manutenção primeiro.</p>'; form.classList.add('hide'); return; }
+  var h='<p class="sub" style="margin-top:4px">Marque os serviços que entram nessa solicitação:</p>';
+  pend.forEach(function(m){
+    h += '<label class="chkitem"><input type="checkbox" checked value="'+m.id+'" onchange="somaReq()">'+
+      '<span class="d">'+dataBR(m.data)+' — <b>'+esc(m.veiculo)+'</b><br>'+esc(m.descricao)+'</span>'+
+      '<span class="v">'+fmt$(m.valor)+'</span></label>';
+  });
+  h += '<div style="text-align:right; font-weight:800; padding:8px 4px" id="rTotal"></div>';
+  box.innerHTML = h;
+  form.classList.remove('hide');
+  if(!document.getElementById('rVenc').value) document.getElementById('rVenc').value = hojeISO();
+  var obras = {}; pend.forEach(function(m){ if(m.obra) obras[m.obra]=1; });
+  document.getElementById('rObra').value = Object.keys(obras).join(' ; ') || 'FROTA';
+  somaReq();
+}
+function itensMarcados(){
+  var out=[];
+  var cks = document.querySelectorAll('#rItens input[type=checkbox]');
+  for(var i=0;i<cks.length;i++) if(cks[i].checked) out.push(cks[i].value);
+  return out;
+}
+function somaReq(){
+  var ids = itensMarcados(), tot=0;
+  MANUT.forEach(function(m){ if(ids.indexOf(m.id)>=0) tot += +m.valor||0; });
+  var el = document.getElementById('rTotal');
+  if(el) el.textContent = 'TOTAL: '+fmt$(tot);
+}
+function proxNumero(){
+  var n=0;
+  REQS.forEach(function(r){ if(+r.numero>n) n=+r.numero; });
+  return n+1;
+}
+function gerarRequisicao(){
+  var fid = document.getElementById('rForn').value;
+  var f = fornDe(fid); if(!f) return;
+  var ids = itensMarcados();
+  if(!ids.length){ toast('Marque pelo menos um serviço.'); return; }
+  var venc = document.getElementById('rVenc').value;
+  if(!venc){ toast('Coloque a data de vencimento.'); return; }
+  if(!f.pix){ toast('Esse prestador está sem chave PIX — preencha na aba PRESTADORES antes de gerar.'); return; }
+  var itens = MANUT.filter(function(m){ return ids.indexOf(m.id)>=0; })
+                   .map(function(m){ return {data:m.data, veiculo:m.veiculo, descricao:m.descricao, valor:+m.valor||0, obra:m.obra||''}; });
+  var tot=0; itens.forEach(function(i){ tot+=i.valor; });
+  var r = {
+    id:novoId('r'), numero:proxNumero(), fornecedor_id:fid,
+    vencimento:venc, obra:document.getElementById('rObra').value.trim().toUpperCase(),
+    empresa:document.getElementById('rEmp').value,
+    doc:document.getElementById('rDoc').value, doc_num:document.getElementById('rDocNum').value.trim(),
+    total:tot, status:'SOLICITADA',
+    dados:{fornecedor:{nome:f.nome, cpfcnpj:f.cpfcnpj||'', pix:f.pix||'', tipo_pix:f.tipo_pix||'', titular:f.titular||''}, itens:itens},
+    criado_em:new Date().toISOString(), atualizado_em:new Date().toISOString()
+  };
+  REQS.push(r);
+  upFrota('mot_requisicoes', r);
+  ids.forEach(function(id){
+    var m = MANUT.filter(function(x){return x.id===id;})[0];
+    m.status='SOLICITADO'; m.requisicao_id=r.id; m.atualizado_em=new Date().toISOString();
+    upFrota('mot_manutencoes', m);
+  });
+  salvaCache();
+  document.getElementById('rForn').value=''; renderReqItens(); renderReqs();
+  toast('Solicitação Nº '+String(r.numero).padStart(3,'0')+' gerada.');
+  imprimeReq(r.id);
+}
+function renderReqs(){
+  var h='';
+  REQS.slice().sort(function(a,b){ return b.numero-a.numero; }).forEach(function(r){
+    var f = r.dados && r.dados.fornecedor ? r.dados.fornecedor.nome : '';
+    h += '<div class="mcard"><div class="l1"><b>Nº '+String(r.numero).padStart(3,'0')+' — '+esc(f)+'</b><span class="vl">'+fmt$(r.total)+'</span></div>'+
+      '<div class="l2">Vencimento: '+dataBR(r.vencimento)+' · '+esc(r.empresa)+(r.obra?' · Obra: '+esc(r.obra):'')+' · '+(r.dados&&r.dados.itens?r.dados.itens.length:0)+' serviço(s)</div>'+
+      '<div class="acoes"><span class="stbadge '+(r.status==='PAGA'?'stb-PAGO':'stb-SOLICITADO')+'">'+(r.status==='PAGA'?'PAGA':'AGUARDANDO PAGAMENTO')+'</span>'+
+      '<button onclick="imprimeReq(\''+r.id+'\')">🖨 Imprimir</button>'+
+      (r.status!=='PAGA'?'<button onclick="pagaReq(\''+r.id+'\')" style="background:#dcfce7">✔ Marcar paga</button><button onclick="tiraReq(\''+r.id+'\')" style="background:#fee2e2">✕</button>':'')+
+      '</div></div>';
+  });
+  document.getElementById('reqLista').innerHTML = h || '<p class="sub">Nenhuma solicitação emitida ainda.</p>';
+}
+function pagaReq(id){
+  var r = REQS.filter(function(x){return x.id===id;})[0]; if(!r) return;
+  r.status='PAGA'; r.atualizado_em=new Date().toISOString();
+  upFrota('mot_requisicoes', r);
+  MANUT.forEach(function(m){
+    if(m.requisicao_id===id){ m.status='PAGO'; m.atualizado_em=new Date().toISOString(); upFrota('mot_manutencoes', m); }
+  });
+  salvaCache(); renderReqs(); toast('Solicitação marcada como PAGA.');
+}
+function tiraReq(id){
+  if(!confirm('Excluir essa solicitação? Os serviços dela voltam para A PAGAR.')) return;
+  REQS = REQS.filter(function(x){return x.id!==id;});
+  enfileira({t:'del', tab:'mot_requisicoes', pk:'id', val:id});
+  MANUT.forEach(function(m){
+    if(m.requisicao_id===id){ m.status='PENDENTE'; m.requisicao_id=''; m.atualizado_em=new Date().toISOString(); upFrota('mot_manutencoes', m); }
+  });
+  salvaCache(); renderFrota();
+}
+function imprimeReq(id){
+  var r = REQS.filter(function(x){return x.id===id;})[0]; if(!r) return;
+  var f = r.dados.fornecedor, itens = r.dados.itens;
+  var lin='';
+  itens.forEach(function(i){
+    lin += '<tr><td>'+dataBR(i.data)+'</td><td>'+esc(i.veiculo)+'</td><td>'+esc(i.descricao)+(i.obra?' ('+esc(i.obra)+')':'')+'</td><td class="v">'+fmt$(i.valor)+'</td></tr>';
+  });
+  var docs =
+    '<div>( '+(r.doc==='NF'?'X':'&nbsp;&nbsp;')+' ) Nota fiscal'+(r.doc==='NF'&&r.doc_num?' — Nº '+esc(r.doc_num):'')+'</div>'+
+    '<div>( '+(r.doc==='RECIBO'?'X':'&nbsp;&nbsp;')+' ) Recibo</div>'+
+    '<div>( '+(r.doc==='SEM'?'X':'&nbsp;&nbsp;')+' ) Sem documentação fiscal</div>';
+  document.getElementById('printArea').innerHTML =
+    '<div class="req-folha">'+
+    '<div class="cab"><h1>SOLICITAÇÃO DE PAGAMENTO</h1><div class="emp">GRUPO TENDAS PLENART<br>Nº '+String(r.numero).padStart(3,'0')+' · '+dataBR(r.criado_em.slice(0,10))+'</div></div>'+
+    '<h2>1. DADOS GERAIS</h2>'+
+    '<div class="linha"><span><b>Data de vencimento:</b> '+dataBR(r.vencimento)+'</span></div>'+
+    '<div class="linha"><span><b>Obra:</b> '+esc(r.obra||'—')+'</span></div>'+
+    '<div class="linha"><span><b>Lançamento Actloc:</b> '+esc(r.empresa)+'</span></div>'+
+    '<h2>2. DADOS DO FORNECEDOR</h2>'+
+    '<div class="linha"><span><b>Fornecedor / Razão Social:</b> '+esc(f.nome)+'</span></div>'+
+    '<div class="linha"><span><b>CPF / CNPJ:</b> '+esc(f.cpfcnpj||'—')+'</span></div>'+
+    '<div class="linha"><span><b>Chave PIX:</b> '+esc(f.pix)+(f.titular?' (Titular: '+esc(f.titular)+')':'')+'</span></div>'+
+    '<div class="linha"><span><b>Tipo de chave PIX:</b> '+esc(f.tipo_pix||'—')+'</span></div>'+
+    '<h2>3. INFORMAÇÕES DO SERVIÇO</h2>'+
+    '<table><tr><th>Data</th><th>Veículo / Equip.</th><th>Serviço prestado</th><th class="v">Valor</th></tr>'+lin+
+    '<tr class="total"><td colspan="3">TOTAL</td><td class="v">'+fmt$(r.total)+'</td></tr></table>'+
+    '<h2>4. DOCUMENTAÇÃO</h2><div class="docs">'+docs+'</div>'+
+    '<div class="ass"><div>Solicitante</div><div>Aprovação</div></div>'+
+    '</div>';
+  document.body.classList.add('imprimindo');
+  setTimeout(function(){
+    window.print();
+    setTimeout(function(){ document.body.classList.remove('imprimindo'); }, 500);
+  }, 150);
+}
+
+/* prestadores da planilha FORNECEDORES_FROTA — entram sozinhos na primeira vez */
+var SEED_FORN = [{"nome": "MC REFRIGERAÇÃOE ELETRICA AUTOMOTIVA - MAYCON A CASTRO ( ITAU)", "pix": "17025282782", "contato": ""}, {"nome": "ALVAIR & ALESSANDRO", "pix": "21999713050", "contato": ""}, {"nome": "DUDA PNEUS", "pix": "29446785000102", "contato": ""}, {"nome": "MARCOS PAULO CARVALHO - SIRI TRUCK", "pix": "21971384939", "contato": ""}, {"nome": "REFORMAUTO-REFORMADORA DE VEICULOS DE R B LTDA", "pix": "BANCO DO BRASIL AG:0627-0 C/C:1133-9", "contato": ""}, {"nome": "RICO REBOQUE DE REMOÇÃO E GUARDA LTDA", "pix": "ITAU: AGENCIA: 3133 C.C 52470-6", "contato": ""}, {"nome": "RONALDO XAVIER PEREIRA - LAVADOR POSTO OLIVEIRA RIO BONITO", "pix": "0 2216998729", "contato": ""}, {"nome": "SCAP D ANICA PECAS E ACESSORIOS", "pix": "31146665000131", "contato": ""}, {"nome": "SERVICOS DE DE REFORMAS - GENERAL REFOREN", "pix": "20517719000101", "contato": ""}, {"nome": "PAULO RICARDO ( POSTO OLIVEIRA- BORRACHEIRO)", "pix": "21998711450", "contato": ""}, {"nome": "BURUNGA / BORRACHEIRO", "pix": "16850587/0001-68", "contato": ""}, {"nome": "LUIZ LAVADOR ( CARLOS PEREIRA JUSTINO)", "pix": "21972584843", "contato": ""}, {"nome": "REFORMADORA OPÇÃO ( ANDERSON PIRES DA CUNHA)", "pix": "21972884517", "contato": ""}, {"nome": "WILLIAN SIQUEIRA ( BORRACJHEIRO RIO BONITO)", "pix": "14967377000129", "contato": "21973355872"}, {"nome": "AUTO SOCORRO RIBEIRO ( MARILANE CONCEICAO GUERRA RIBEIRO)", "pix": "21996595357", "contato": ""}, {"nome": "MUNDO DO CAMINHAO", "pix": "11726521000147", "contato": ""}, {"nome": "DIESEL BELO ( RAFAEL DA SILVA MACHADO - EM FRENTE A SAMU)", "pix": "DIESELBELO@GMAIL.COM", "contato": ""}, {"nome": "ERINALDO PEREIRA LEMOS ( G LEMOS )", "pix": "41178840000126", "contato": ""}, {"nome": "ALEX SIQUEIRA FERREIRA( BORRACHEIRO RIO BONITO)", "pix": "21997986795", "contato": ""}, {"nome": "BRAVO LOCACAO", "pix": "43592966000178", "contato": ""}, {"nome": "REFORMADORA OPCAO(OFICINA DE NORATO)", "pix": "21 972884517", "contato": ""}, {"nome": "BORRACHARIA DOS CAMINHONEIROS ( BRUNO DE SOUZA)", "pix": "", "contato": ""}, {"nome": "GENERAL REFORM ( FABINHO LAVAJATO)", "pix": "205177190001-01", "contato": "2199750511"}, {"nome": "BRUNO DE SOUZA MOTA ORLANDO ( BORRACHARIA DOS CAMINHONEIROS)", "pix": "CNPJ 115310630001 90", "contato": ""}, {"nome": "CHIRIÚ ELETRICISTA ( ALOISIO DA SILVA FREITAS )", "pix": "21995631381", "contato": ""}, {"nome": "SILVIO LOPES PEREIRA ( OFICINA BOQUEIRÃO)", "pix": "Banco Mercado Pago - Conta 10848202567", "contato": ""}, {"nome": "GENIVALDO SILVA PINTO ( MECANICO)", "pix": "7265863747", "contato": ""}, {"nome": "RENOCASON EVENTOS E MANUTENCAO (MAQ. VULCANIZAÇÃO)", "pix": "16.848.424.0001-40", "contato": ""}, {"nome": "CLEZIO ( BATERIAS)", "pix": "", "contato": ""}, {"nome": "PAI E FILHO PINTURA AUTOMOTIVA ( RIO DO OURO) (PEDRO LUCAS DE OLIVEIRA MENDONCA)", "pix": "21967318884", "contato": ""}, {"nome": "LEONARDO ALEXANDRIA AMARO ( MAN. EMPILHADEIRA)", "pix": "1165294877", "contato": ""}, {"nome": "CABELINHO (LAVADOR) AUTO ESTETICA", "pix": "21989499542", "contato": ""}, {"nome": "LAVA JATO DO PIAUI (CARLOS EDUARDO PEREIRA)", "pix": "21971318555", "contato": ""}, {"nome": "SOS PAI E FILHO ( TRANSPORTADORA EMPILHADEIRA)", "pix": "61973538000177", "contato": ""}, {"nome": "ATR PECAS DIESEL", "pix": "54368486000144", "contato": ""}, {"nome": "ALPM MAT DE CONSTRUCAO", "pix": "568743000162", "contato": ""}, {"nome": "JOAO MARCOS REIS AZEVEDO", "pix": "21997264921", "contato": ""}, {"nome": "MW DIAGNOSTICOS DIESEL REPAIR ( MURILO)", "pix": "2259352000107", "contato": "21993000270"}, {"nome": "O JARDINEIRO MAQUINAS E EQUIP AGRICOLAS LTDA", "pix": "21999921264", "contato": ""}, {"nome": "TATIANA CONCEICAO DE SOUZA RODRIGUES", "pix": "21999921264", "contato": ""}];
+function semearForn(){
+  if(FORN.length) return;
+  SEED_FORN.forEach(function(s){
+    var f = {id:novoId('f'), nome:s.nome, cpfcnpj:'', pix:s.pix, tipo_pix:'', titular:'', contato:s.contato, criado_em:new Date().toISOString()};
+    FORN.push(f);
+    upFrota('mot_fornecedores', f);
+  });
+  salvaCache();
+  toast('Planilha de FORNECEDORES carregada: '+SEED_FORN.length+' prestadores.');
+}
+
 /* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
 function diagnostico(){
   var res = [];
-  res.push('ℹ Versão do sistema: v5 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
+  res.push('ℹ Versão do sistema: v6 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
   res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
     : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
   var terminou = false;
