@@ -107,8 +107,8 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart</small></h1>
-  <span class="nuvem" id="nuvem">☁ …</span>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v3</small></h1>
+  <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
     <div class="mes" id="mesTitulo"></div>
@@ -688,6 +688,9 @@ function tiraMot(i){
 
 /* ================== FICHA ================== */
 function abreFicha(chave){
+  document.getElementById('fcObs').parentElement.classList.remove('hide');
+  var bts = document.querySelectorAll('.ficha .btn');
+  for(var bi=0;bi<bts.length;bi++) bts[bi].classList.remove('hide');
   fichaChave = chave;
   var par = chave.split('|');
   var m = MOT.filter(function(x){return x.id===par[1];})[0];
@@ -723,6 +726,50 @@ function limpaFicha(){
 function fechaFicha(){
   document.getElementById('escuro').classList.remove('on');
   document.getElementById('ficha').classList.remove('on');
+}
+
+/* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
+function diagnostico(){
+  var res = [];
+  res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
+    : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
+  var terminou = false;
+  var fim = function(){ if(terminou) return; terminou = true; mostraDiag(res); };
+  setTimeout(function(){ if(!terminou){ res.push('✘ O Supabase demorou demais para responder — parece falta de internet'); fim(); } }, 10000);
+  fetch(NUVEM.url+'/rest/v1/mot_motoristas?select=id&limit=1',
+    {headers:{apikey:NUVEM.key, Authorization:'Bearer '+NUVEM.key}})
+  .then(function(r){ return r.text().then(function(tx){ return {s:r.status, tx:tx}; }); })
+  .then(function(o){
+    res.push('✔ O Supabase foi alcançado ('+NUVEM.url.replace('https://','').split('.')[0]+'…)');
+    if(o.s===200){
+      res.push('✔ As tabelas existem — está tudo certo! Aperte F5 que vai sincronizar.');
+    } else if(/PGRST205|42P01|does not exist|schema cache/i.test(o.tx) || o.s===404){
+      res.push('✘ As tabelas NÃO existem nesse projeto — falta rodar o arquivo supabase-escala-motoristas.sql no SQL Editor e apertar F5 aqui.');
+    } else if(o.s===401 || o.s===403 || /invalid api key|jwt/i.test(o.tx)){
+      res.push('✘ A chave anon foi recusada (erro '+o.s+') — confere em Settings → API Keys e me manda a chave de novo.');
+    } else {
+      res.push('? O Supabase respondeu com erro '+o.s+': '+o.tx.slice(0,120));
+    }
+    fim();
+  })
+  .catch(function(){
+    res.push('✘ Não consegui chegar no Supabase — sem internet no aparelho, ou o endereço do projeto está errado.');
+    fim();
+  });
+}
+function mostraDiag(res){
+  document.getElementById('fcNome').textContent = 'Teste de conexão';
+  document.getElementById('fcDia').textContent = NUVEM.url;
+  document.getElementById('fcBts').innerHTML =
+    '<div style="grid-column:1/-1; font-size:13.5px; line-height:1.9">'+
+    res.map(function(l){ return '<div>'+l+'</div>'; }).join('')+
+    (FILA.length?'<div style="margin-top:6px; color:var(--muted)">📦 '+FILA.length+' marcação(ões) guardadas no aparelho esperando para subir.</div>':'')+
+    '</div>';
+  document.getElementById('fcObs').parentElement.classList.add('hide');
+  var bts = document.querySelectorAll('.ficha .btn');
+  for(var i=0;i<bts.length;i++) bts[i].classList.add('hide');
+  document.getElementById('escuro').classList.add('on');
+  document.getElementById('ficha').classList.add('on');
 }
 
 /* ================== TOAST / INÍCIO ================== */
