@@ -198,8 +198,8 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <script>
 /* ================== SUPABASE (projeto da Central — isncz) ================== */
 var NUVEM = {
-  url: 'https://isnczssssikqjukpecsf.supabase.co',
-  key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzbmN6c3Nzc2lrcWp1a3BlY3NmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEzNzQ0NDYsImV4cCI6MjEwNjk1MDQ0Nn0.k4VNcRSlP6rrhw22zgDnWbZkZw-eaTjt2iZccsC703E'
+  url: 'https://cwsoizmuyqysiqptzxfb.supabase.co',
+  key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN3c29pem11eXF5c2lxcHR6eGZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MTEyMDUsImV4cCI6MjExMjM4NzIwNX0.6-8IKd-wbTi2VEuI6hG2BKNS03stfa94KljRqhPiwjc'
 };
 var sb = null;
 try{ sb = window.supabase.createClient(NUVEM.url, NUVEM.key); }catch(e){}
@@ -269,15 +269,25 @@ function despacha(){
   else prom = sb.from(op.tab).delete().eq(op.pk, op.val);
   prom.then(function(r){
     despachando=false;
-    if(r && r.error){ setNuvem(false); setTimeout(despacha, 4000); return; }
+    if(r && r.error){ setNuvem(false, motivoErro(r.error)); setTimeout(despacha, 6000); return; }
     FILA.shift(); salvaCache(); setNuvem(true); despacha();
-  }).catch(function(){ despachando=false; setNuvem(false); setTimeout(despacha, 4000); });
+  }).catch(function(){ despachando=false; setNuvem(false); setTimeout(despacha, 6000); });
 }
-function setNuvem(ok){
+function setNuvem(ok, msg){
   var n = document.getElementById('nuvem');
   if(ok && !FILA.length){ n.textContent='☁ sincronizado'; n.className='nuvem'; }
   else if(ok){ n.textContent='☁ enviando…'; n.className='nuvem'; }
-  else { n.textContent='⚠ sem internet — salvo no aparelho'; n.className='nuvem off'; }
+  else { n.textContent='⚠ '+(msg||'sem internet — salvo no aparelho'); n.className='nuvem off'; }
+}
+var avisouSQL=false;
+function motivoErro(err){
+  var m = (err && (err.message||err.hint||'')) + ' ' + (err && err.code ? err.code : '');
+  if(/42P01|does not exist|schema cache|PGRST205|PGRST204/i.test(m)){
+    if(!avisouSQL){ avisouSQL=true; toast('As tabelas ainda não existem no Supabase. Rode o arquivo supabase-escala-motoristas.sql no SQL Editor e aperte F5 aqui.'); }
+    return 'falta rodar o SQL no Supabase';
+  }
+  if(/invalid api key|jwt|401|403/i.test(m)) return 'chave do Supabase recusada';
+  return null;
 }
 
 /* ================== NUVEM: CARREGAR + TEMPO REAL ================== */
@@ -288,7 +298,7 @@ function nuvemCarregar(){
     sb.from('mot_marcas').select('chave,status,obs'),
     sb.from('mot_config').select('*')
   ]).then(function(rs){
-    if(rs[0].error || rs[1].error){ setNuvem(false); return; }
+    if(rs[0].error || rs[1].error){ setNuvem(false, motivoErro(rs[0].error || rs[1].error)); return; }
     var pend = {};
     FILA.forEach(function(op){ if(op.tab==='mot_marcas') pend[op.row?op.row.chave:op.val]=1; if(op.tab==='mot_motoristas') pend[op.row?op.row.id:op.val]=1; });
     MOT = (rs[0].data||[]).filter(function(m){ return !pend[m.id]; })
