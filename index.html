@@ -152,7 +152,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v9</small></h1>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v11</small></h1>
   <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
@@ -333,6 +333,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
     </div>
     <div class="panel">
       <h2>📒 Cadastrados</h2>
+      <button class="btn lar bloco" style="margin-bottom:10px" onclick="arrumaPrestadores()">🧹 LIMPAR DUPLICADOS E COMPLETAR DA PLANILHA</button>
       <label class="f"><i>Buscar</i><input id="pBusca" oninput="renderForn()" placeholder="Nome do prestador…"></label>
       <div id="fornLista"></div>
     </div>
@@ -1380,7 +1381,7 @@ function gerarRelatorio(){
 }
 
 /* prestadores da planilha FORNECEDORES_FROTA — entram sozinhos na primeira vez */
-var SEED_FORN = [{"nome": "MC REFRIGERAÇÃOE ELETRICA AUTOMOTIVA - MAYCON A CASTRO ( ITAU)", "pix": "17025282782", "contato": ""}, {"nome": "ALVAIR & ALESSANDRO", "pix": "21999713050", "contato": ""}, {"nome": "DUDA PNEUS", "pix": "29446785000102", "contato": ""}, {"nome": "MARCOS PAULO CARVALHO - SIRI TRUCK", "pix": "21971384939", "contato": ""}, {"nome": "REFORMAUTO-REFORMADORA DE VEICULOS DE R B LTDA", "pix": "BANCO DO BRASIL AG:0627-0 C/C:1133-9", "contato": ""}, {"nome": "RICO REBOQUE DE REMOÇÃO E GUARDA LTDA", "pix": "ITAU: AGENCIA: 3133 C.C 52470-6", "contato": ""}, {"nome": "RONALDO XAVIER PEREIRA - LAVADOR POSTO OLIVEIRA RIO BONITO", "pix": "0 2216998729", "contato": ""}, {"nome": "SCAP D ANICA PECAS E ACESSORIOS", "pix": "31146665000131", "contato": ""}, {"nome": "SERVICOS DE DE REFORMAS - GENERAL REFOREN", "pix": "20517719000101", "contato": ""}, {"nome": "PAULO RICARDO ( POSTO OLIVEIRA- BORRACHEIRO)", "pix": "21998711450", "contato": ""}, {"nome": "BURUNGA / BORRACHEIRO", "pix": "16850587/0001-68", "contato": ""}, {"nome": "LUIZ LAVADOR ( CARLOS PEREIRA JUSTINO)", "pix": "21972584843", "contato": ""}, {"nome": "REFORMADORA OPÇÃO ( ANDERSON PIRES DA CUNHA)", "pix": "21972884517", "contato": ""}, {"nome": "WILLIAN SIQUEIRA ( BORRACJHEIRO RIO BONITO)", "pix": "14967377000129", "contato": "21973355872"}, {"nome": "AUTO SOCORRO RIBEIRO ( MARILANE CONCEICAO GUERRA RIBEIRO)", "pix": "21996595357", "contato": ""}, {"nome": "MUNDO DO CAMINHAO", "pix": "11726521000147", "contato": ""}, {"nome": "DIESEL BELO ( RAFAEL DA SILVA MACHADO - EM FRENTE A SAMU)", "pix": "DIESELBELO@GMAIL.COM", "contato": ""}, {"nome": "ERINALDO PEREIRA LEMOS ( G LEMOS )", "pix": "41178840000126", "contato": ""}, {"nome": "ALEX SIQUEIRA FERREIRA( BORRACHEIRO RIO BONITO)", "pix": "21997986795", "contato": ""}, {"nome": "BRAVO LOCACAO", "pix": "43592966000178", "contato": ""}, {"nome": "REFORMADORA OPCAO(OFICINA DE NORATO)", "pix": "21 972884517", "contato": ""}, {"nome": "BORRACHARIA DOS CAMINHONEIROS ( BRUNO DE SOUZA)", "pix": "", "contato": ""}, {"nome": "GENERAL REFORM ( FABINHO LAVAJATO)", "pix": "205177190001-01", "contato": "2199750511"}, {"nome": "BRUNO DE SOUZA MOTA ORLANDO ( BORRACHARIA DOS CAMINHONEIROS)", "pix": "CNPJ 115310630001 90", "contato": ""}, {"nome": "CHIRIÚ ELETRICISTA ( ALOISIO DA SILVA FREITAS )", "pix": "21995631381", "contato": ""}, {"nome": "SILVIO LOPES PEREIRA _CPF 012 787 577 83( OFICINA BOQUEIRÃO)", "pix": "Banco mercado pago  Conta 10848202567", "contato": ""}, {"nome": "GENIVALDO SILVA PINTO ( MECANICO)", "pix": "7265863747", "contato": ""}, {"nome": "RENOCASON EVENTOS E MANUTENCAO(MAQ. VULCANIZAÇÃO)", "pix": "16.848.424.0001-40", "contato": ""}, {"nome": "CLEZIO ( BATERIAS)", "pix": "", "contato": ""}, {"nome": "PAI E FILHO PINTURA AUTOMOTIVA ( RIO DO OURO)(PEDRO LUCAS DE OLIVEIRA MENDONCA)", "pix": "21967318884", "contato": ""}, {"nome": "LEONARDO ALEXANDRIA - LEONARDO ALEXANDRIA AMARO( MAN. EMPILHADEIRA", "pix": "1165294877", "contato": ""}, {"nome": "CABELINHO(LAVADOR)AUTO ESTETICA", "pix": "21989499542", "contato": ""}, {"nome": "LAVA JATO DO PIAUI - LAVA JATO DO PIAUI (CARLOS EDUARDO PEREIRA)", "pix": "21971318555", "contato": ""}, {"nome": "SOS PAI E FILHO ( TRANSPORTADORA EMPILHADEIRA)", "pix": "61973538000177", "contato": ""}, {"nome": "ATR PECAS DIESEL", "pix": "54368486000144", "contato": ""}, {"nome": "ALPM MAT DE CONSTRUCAO", "pix": "568743000162", "contato": ""}, {"nome": "JOAO MARCOS REIS AZEVEDO", "pix": "21997264921", "contato": ""}, {"nome": "MW DIAGNOSTICOS DIESEL REPAIR ( MURILO)", "pix": "2259352000107", "contato": "21993000270"}, {"nome": "O JARDINEIRO MAQUINAS E EQUIP AGRICOLAS LTDA", "pix": "21999921264", "contato": ""}, {"nome": "TATIANA CONCEICAO DE SOUZA RODRIGUES", "pix": "21999921264", "contato": ""}];
+var SEED_FORN = [{"nome": "MC REFRIGERAÇÃOE ELETRICA AUTOMOTIVA - MAYCON A CASTRO ( ITAU)", "pix": "17025282782", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "ALVAIR & ALESSANDRO", "pix": "21999713050", "contato": "", "cpfcnpj": "", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "DUDA PNEUS", "pix": "29446785000102", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "MARCOS PAULO CARVALHO - SIRI TRUCK", "pix": "21971384939", "contato": "", "cpfcnpj": "22.417.759/0001-07", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "REFORMAUTO-REFORMADORA DE VEICULOS DE R B LTDA", "pix": "BANCO DO BRASIL AG:0627-0 C/C:1133-9", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "RICO REBOQUE DE REMOÇÃO E GUARDA LTDA", "pix": "ITAU: AGENCIA: 3133 C.C 52470-6", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "RONALDO XAVIER PEREIRA - LAVADOR POSTO OLIVEIRA RIO BONITO", "pix": "0 2216998729", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "SCAP D ANICA PECAS E ACESSORIOS", "pix": "31146665000131", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "SERVICOS DE DE REFORMAS - GENERAL REFOREN", "pix": "20517719000101", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "PAULO RICARDO ( POSTO OLIVEIRA- BORRACHEIRO)", "pix": "21998711450", "contato": "", "cpfcnpj": "", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "BURUNGA / BORRACHEIRO", "pix": "16850587/0001-68", "contato": "", "cpfcnpj": "16850587000168", "tipo_pix": "CNPJ", "titular": ""}, {"nome": "LUIZ LAVADOR ( CARLOS PEREIRA JUSTINO)", "pix": "21972584843", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "REFORMADORA OPÇÃO ( ANDERSON PIRES DA CUNHA)", "pix": "21972884517", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "WILLIAN SIQUEIRA ( BORRACJHEIRO RIO BONITO)", "pix": "14967377000129", "contato": "21973355872", "cpfcnpj": "14967377000129", "tipo_pix": "CNPJ", "titular": ""}, {"nome": "AUTO SOCORRO RIBEIRO ( MARILANE CONCEICAO GUERRA RIBEIRO)", "pix": "21996595357", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "MUNDO DO CAMINHAO", "pix": "11726521000147", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "DIESEL BELO ( RAFAEL DA SILVA MACHADO - EM FRENTE A SAMU)", "pix": "DIESELBELO@GMAIL.COM", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "ERINALDO PEREIRA LEMOS ( G LEMOS )", "pix": "41178840000126", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "ALEX SIQUEIRA FERREIRA( BORRACHEIRO RIO BONITO)", "pix": "21997986795", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "BRAVO LOCACAO", "pix": "43592966000178", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "REFORMADORA OPCAO(OFICINA DE NORATO)", "pix": "21 972884517", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "BORRACHARIA DOS CAMINHONEIROS ( BRUNO DE SOUZA)", "pix": "", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "GENERAL REFORM ( FABINHO LAVAJATO)", "pix": "205177190001-01", "contato": "2199750511", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "BRUNO DE SOUZA MOTA ORLANDO ( BORRACHARIA DOS CAMINHONEIROS)", "pix": "CNPJ 115310630001 90", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "CHIRIÚ ELETRICISTA ( ALOISIO DA SILVA FREITAS )", "pix": "21995631381", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "SILVIO LOPES PEREIRA _CPF 012 787 577 83( OFICINA BOQUEIRÃO)", "pix": "Banco mercado pago  Conta 10848202567", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "GENIVALDO SILVA PINTO ( MECANICO)", "pix": "7265863747", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "RENOCASON EVENTOS E MANUTENCAO(MAQ. VULCANIZAÇÃO)", "pix": "16.848.424.0001-40", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "CLEZIO ( BATERIAS)", "pix": "", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "PAI E FILHO PINTURA AUTOMOTIVA ( RIO DO OURO)(PEDRO LUCAS DE OLIVEIRA MENDONCA)", "pix": "21967318884", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "LEONARDO ALEXANDRIA - LEONARDO ALEXANDRIA AMARO( MAN. EMPILHADEIRA", "pix": "1165294877", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "CABELINHO(LAVADOR)AUTO ESTETICA", "pix": "21989499542", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "LAVA JATO DO PIAUI - LAVA JATO DO PIAUI (CARLOS EDUARDO PEREIRA)", "pix": "21971318555", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "SOS PAI E FILHO ( TRANSPORTADORA EMPILHADEIRA)", "pix": "61973538000177", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "ATR PECAS DIESEL", "pix": "54368486000144", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "ALPM MAT DE CONSTRUCAO", "pix": "568743000162", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "JOAO MARCOS REIS AZEVEDO", "pix": "21997264921", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "MW DIAGNOSTICOS DIESEL REPAIR ( MURILO)", "pix": "2259352000107", "contato": "21993000270", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "O JARDINEIRO MAQUINAS E EQUIP AGRICOLAS LTDA", "pix": "21999921264", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "TATIANA CONCEICAO DE SOUZA RODRIGUES", "pix": "21999921264", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "JESSE MENDES", "pix": "21 98179-6415", "contato": "", "cpfcnpj": "", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "ALFA ACESSÓRIOS E PECA EM GERAL", "pix": "FINANCEIROALFRB@GMAIL.COM", "contato": "", "cpfcnpj": "493666460001-86", "tipo_pix": "E-MAIL", "titular": ""}, {"nome": "LUIZ ERLI BALBINO", "pix": "17429154778", "contato": "", "cpfcnpj": "030.270.467-13", "tipo_pix": "CPF", "titular": "LULEANR ALVES BALBINO"}, {"nome": "ROGERIO DA SILVA RODRIGUES ( ROGERINHO)", "pix": "35aa47bb-4f2d-4645-93d8-96ef3d58464e", "contato": "", "cpfcnpj": "", "tipo_pix": "CPF", "titular": "WIVERTON DA SILVA PEREIRA"}, {"nome": "KAILANE MARTINS", "pix": "KAILANNYM04@GMAIL.COM ( BRADESCO)", "contato": "", "cpfcnpj": "15051329756", "tipo_pix": "EMAIL", "titular": ""}, {"nome": "PAULO HENRIQUE CASTRO DE ANDRADE", "pix": "08171820719", "contato": "", "cpfcnpj": "08171820719", "tipo_pix": "CPF", "titular": ""}, {"nome": "RICARDO ALEXANDRE DE OLIVEIRA GOMES", "pix": "21 99937 7500", "contato": "", "cpfcnpj": "086.756.387-79", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "IURY MECANICA EM GERAL LTDA", "pix": "5705901200109", "contato": "", "cpfcnpj": "57.059.0120001.09", "tipo_pix": "CNPJ", "titular": ""}, {"nome": "JOSE NILO DA SILVA", "pix": "21999326605", "contato": "", "cpfcnpj": "783.944.497-00", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "MARCOS PAULO FERREIRA NASCIMENTO", "pix": "21 99574-9009", "contato": "", "cpfcnpj": "18274187709", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "LEANDRO PELEGRINO DA MATA", "pix": "21 99608-6386", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "RENATA CARVALHO CORDEIRO", "pix": "14786089788", "contato": "", "cpfcnpj": "14786089788", "tipo_pix": "CPF", "titular": ""}, {"nome": "ROBSON DE MELO VOGEL", "pix": "24 99988-8849", "contato": "", "cpfcnpj": "", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "VINICIUS MARINHO ANTUNES", "pix": "10673797708", "contato": "", "cpfcnpj": "", "tipo_pix": "CPF", "titular": ""}, {"nome": "FRANCISMAR CAMPOS RIBEIRO COMERCIO DE RADIADORES,COLMEIAS E SERVIÇOS", "pix": "12193384000194", "contato": "", "cpfcnpj": "12193384000194", "tipo_pix": "CNPJ", "titular": ""}, {"nome": "BARNATO COMERCIO DE PECAS E VEICULOS LTDA", "pix": "BARNATO@BARNATO.COM.BR", "contato": "", "cpfcnpj": "02.645.244.0001/57", "tipo_pix": "EMAIL", "titular": ""}, {"nome": "GEOVANE RIBEIRO", "pix": "019.087.467-85", "contato": "", "cpfcnpj": "019.087.467-85", "tipo_pix": "CPF", "titular": ""}, {"nome": "MATHEUS GABRIEL MARTINS CAETANO", "pix": "21997771769", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "MAURO TORNEIRO MECANICO ( LEONARDO ALEXANDRIA AMARO", "pix": "21992484979", "contato": "", "cpfcnpj": "41.9872510001-99", "tipo_pix": "CELULAR", "titular": "LEONARDO AMARO"}];
 function normNome(n){
   return String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
 }
@@ -1400,28 +1401,81 @@ function mesmoForn(a,b){
   pa.forEach(function(w){sa[w]=1}); pb.forEach(function(w){sb[w]=1});
   return pa.every(function(w){return sb[w];}) || pb.every(function(w){return sa[w];});
 }
-function semearForn(){
-  /* confere a planilha inteira e adiciona só o que estiver faltando (não duplica) */
-  var novos = 0;
+function dadosPreenchidos(f){
+  var n=0; ['cpfcnpj','pix','tipo_pix','titular','contato'].forEach(function(k){ if(f[k]) n++; });
+  return n;
+}
+function temManut(id){ return MANUT.some(function(m){ return m.fornecedor_id===id; }); }
+function limparDuplicados(){
+  /* junta prestadores repetidos: guarda o mais completo, soma os dados e passa as manutenções para ele */
+  var ordenado = FORN.slice().sort(function(a,b){
+    var ma = temManut(a.id)?1:0, mb = temManut(b.id)?1:0;
+    if(ma!==mb) return mb-ma;
+    return dadosPreenchidos(b)-dadosPreenchidos(a);
+  });
+  var manter=[], removidos=0;
+  ordenado.forEach(function(f){
+    var alvo=null;
+    for(var i=0;i<manter.length;i++) if(mesmoForn(manter[i].nome, f.nome)){ alvo=manter[i]; break; }
+    if(!alvo){ manter.push(f); return; }
+    var mudouAlvo=false;
+    ['cpfcnpj','pix','tipo_pix','titular','contato'].forEach(function(k){ if(!alvo[k] && f[k]){ alvo[k]=f[k]; mudouAlvo=true; } });
+    if(f.nome.length > alvo.nome.length){ alvo.nome=f.nome; mudouAlvo=true; }
+    MANUT.forEach(function(m){
+      if(m.fornecedor_id===f.id){ m.fornecedor_id=alvo.id; m.atualizado_em=new Date().toISOString(); upFrota('mot_manutencoes', m); }
+    });
+    REQS.forEach(function(r){
+      if(r.fornecedor_id===f.id){ r.fornecedor_id=alvo.id; r.atualizado_em=new Date().toISOString(); upFrota('mot_requisicoes', r); }
+    });
+    if(mudouAlvo) upFrota('mot_fornecedores', alvo);
+    enfileira({t:'del', tab:'mot_fornecedores', pk:'id', val:f.id});
+    removidos++;
+  });
+  FORN = manter;
+  return removidos;
+}
+function completarPlanilha(){
+  /* adiciona quem falta e completa os dados (PIX, CPF/CNPJ, tipo, titular) de quem já existe */
+  var novos = 0, melhorados = 0;
   SEED_FORN.forEach(function(s){
-    var tem = FORN.some(function(f){ return mesmoForn(f.nome, s.nome); });
-    if(tem) return;
-    var f = {id:novoId('f'), nome:s.nome, cpfcnpj:'', pix:s.pix, tipo_pix:'', titular:'', contato:s.contato, criado_em:new Date().toISOString()};
+    var alvo = null;
+    for(var i=0;i<FORN.length;i++) if(mesmoForn(FORN[i].nome, s.nome)){ alvo=FORN[i]; break; }
+    if(alvo){
+      var mudou = false;
+      ['pix','cpfcnpj','tipo_pix','titular','contato'].forEach(function(k){
+        if(!alvo[k] && s[k]){ alvo[k]=s[k]; mudou=true; }
+      });
+      if(mudou){ upFrota('mot_fornecedores', alvo); melhorados++; }
+      return;
+    }
+    var f = {id:novoId('f'), nome:s.nome, cpfcnpj:s.cpfcnpj||'', pix:s.pix||'', tipo_pix:s.tipo_pix||'', titular:s.titular||'', contato:s.contato||'', criado_em:new Date().toISOString()};
     FORN.push(f);
     upFrota('mot_fornecedores', f);
     novos++;
   });
-  if(novos){
+  return {novos:novos, melhorados:melhorados};
+}
+function semearForn(){
+  /* ao abrir: tira duplicados e completa o que falta das planilhas */
+  var removidos = limparDuplicados();
+  var r = completarPlanilha();
+  if(removidos || r.novos || r.melhorados){
     salvaCache();
-    toast('Prestadores da planilha: '+novos+' adicionado(s). Total agora: '+FORN.length+'.');
+    toast('Prestadores: '+removidos+' duplicado(s) juntados, '+r.novos+' adicionado(s), '+r.melhorados+' com dados completados. Total: '+FORN.length+'.');
     renderFrota();
   }
+}
+function arrumaPrestadores(){
+  var removidos = limparDuplicados();
+  var r = completarPlanilha();
+  salvaCache(); renderForn(); montaSelForn();
+  toast('Pronto: '+removidos+' duplicado(s) juntados, '+r.novos+' adicionado(s), '+r.melhorados+' com dados completados. Total: '+FORN.length+' prestadores.');
 }
 
 /* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
 function diagnostico(){
   var res = [];
-  res.push('ℹ Versão do sistema: v9 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
+  res.push('ℹ Versão do sistema: v11 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
   res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
     : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
   var terminou = false;
