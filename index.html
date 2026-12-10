@@ -35,6 +35,9 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 .grade thead th:first-child{left:0; z-index:14}
 .grade td:first-child, .grade th.dia{position:sticky; left:0; background:#fff; z-index:10; padding:4px 6px; white-space:nowrap; font-weight:700; text-align:left; min-width:62px}
 .grade tr.fds td:first-child{background:#fef3c7}
+.grade tr.domfer td{background:#ffe4e6}
+.grade tr.domfer td:first-child{background:#fecaca}
+.grade tr.domfer td:first-child .fer{color:#b91c1c}
 .grade tr.hoje td:first-child{background:#dbeafe; box-shadow:inset 3px 0 0 var(--fo)}
 .cel{width:100%; height:38px; min-width:52px; border:none; background:none; cursor:pointer; font-weight:800; font-size:11px; color:#fff; position:relative; padding:0}
 .cel.vazia{color:#cbd5e1}
@@ -42,6 +45,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 .cel .alerta{position:absolute; top:1px; left:2px; font-size:9px}
 .st-T{background:var(--t)} .st-FO{background:var(--fo)} .st-FA{background:var(--fa)}
 .st-AT{background:var(--at)} .st-FE{background:var(--fe); color:#422006!important} .st-MT{background:var(--mt)} .st-DF{background:var(--df)}
+.st-ES{background:#cffafe; color:#0e7490!important; outline:2px dashed #0891b2; outline-offset:-3px}
 .legenda{display:flex; flex-wrap:wrap; gap:5px; margin:10px 2px 2px}
 .legenda span{font-size:10px; font-weight:700; color:#fff; padding:3px 8px; border-radius:20px}
 .banner{background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:10px; padding:9px 12px; font-size:12.5px; margin-bottom:10px; line-height:1.5}
@@ -145,7 +149,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v7</small></h1>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v8</small></h1>
   <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
@@ -159,6 +163,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
   <div id="bannerFolga"></div>
   <div class="gradewrap"><table class="grade" id="grade"></table></div>
   <div class="legenda">
+    <span style="background:#cffafe; color:#0e7490; outline:2px dashed #0891b2">ESCALADO</span>
     <span style="background:var(--t)">TRABALHOU</span><span style="background:var(--fo)">FOLGA</span>
     <span style="background:var(--fa)">FALTOU</span><span style="background:var(--at)">ATESTADO</span>
     <span style="background:var(--fe); color:#422006">FÉRIAS</span><span style="background:var(--mt)">MANUTENÇÃO</span>
@@ -368,6 +373,7 @@ try{ sb = window.supabase.createClient(NUVEM.url, NUVEM.key); }catch(e){}
 
 /* ================== ESTADO ================== */
 var STATUS = {
+  ES: {nome:'ESCALADO',   cls:'st-ES'},
   T:  {nome:'TRABALHOU',  cls:'st-T'},
   FO: {nome:'FOLGA',      cls:'st-FO'},
   FA: {nome:'FALTOU',     cls:'st-FA'},
@@ -408,6 +414,21 @@ function nomeMes(am){
   return nomes[+am.slice(5,7)-1]+' '+am.slice(0,4);
 }
 function dataBR(iso){ return iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4); }
+/* feriados nacionais (fixos + sexta-feira santa calculada pela Páscoa) */
+function pascoa(a){
+  var b=a%19, c=Math.floor(a/100), d=a%100, e=Math.floor(c/4), f=c%4, g=Math.floor((c+8)/25), h=Math.floor((c-g+1)/3);
+  var i=(19*b+c-e-h+15)%30, j=Math.floor(d/4), k=d%4, l=(32+2*f+2*j-i-k)%7, m=Math.floor((b+11*i+22*l)/451);
+  var mes=Math.floor((i+l-7*m+114)/31), dia=((i+l-7*m+114)%31)+1;
+  return a+'-'+p2(mes)+'-'+p2(dia);
+}
+var FERIADOS_FIXOS = {'01-01':'ANO NOVO','04-21':'TIRADENTES','05-01':'TRABALHO','09-07':'INDEPENDÊNCIA','10-12':'APARECIDA','11-02':'FINADOS','11-15':'REPÚBLICA','11-20':'CONSC. NEGRA','12-25':'NATAL'};
+function feriadoNacional(iso){
+  var md = iso.slice(5);
+  if(FERIADOS_FIXOS[md]) return FERIADOS_FIXOS[md];
+  if(iso === addDias(pascoa(+iso.slice(0,4)), -2)) return 'SEXTA SANTA';
+  return null;
+}
+function trabalhando(st){ return st==='T' || st==='ES'; }
 
 /* ================== CACHE OFFLINE + FILA ================== */
 var FILA = [];
@@ -569,7 +590,7 @@ function seqTrabalhada(mid, diaISO){
   var s=0, d=addDias(diaISO,-1);
   for(var i=0;i<30;i++){
     var mk = MARCAS[d+'|'+mid];
-    if(mk && mk.status==='T'){ s++; d=addDias(d,-1); } else break;
+    if(mk && trabalhando(mk.status)){ s++; d=addDias(d,-1); } else break;
   }
   return s;
 }
@@ -634,7 +655,7 @@ function gerar5x2(inicio, fim){
       var mk = MARCAS[d+'|'+m.id];
       if(mk){
         /* marcação existente manda */
-        if(mk.status==='T'){ est[m.id].seq++; est[m.id].deveFolga=0; }
+        if(trabalhando(mk.status)){ est[m.id].seq++; est[m.id].deveFolga=0; }
         else {
           est[m.id].seq=0; fixosFolga++;
           /* folga avulsa marcada na mão: o gerador completa o par no dia seguinte */
@@ -663,7 +684,8 @@ function gerar5x2(inicio, fim){
       if((querFolga && folgasHoje<maxFolgas) || forcaFolga){
         plDia[m.id]='FO'; est[m.id].deveFolga=1; est[m.id].seq=0; folgasHoje++;
       }else{
-        plDia[m.id]='T'; est[m.id].seq++;
+        /* dia futuro entra como ESCALADO (previsto); hoje e passado como TRABALHOU */
+        plDia[m.id] = d > hojeISO() ? 'ES' : 'T'; est[m.id].seq++;
       }
     });
     if(Object.keys(plDia).length) plano[d]=plDia;
@@ -753,10 +775,32 @@ function renderBanner(){
   var hoje = hojeISO();
   var el = document.getElementById('bannerFolga');
   if(hoje.slice(0,7)!==mesAno){ el.innerHTML=''; return; }
+  var h = '';
+  var es = ativos().filter(function(m){ var mk=MARCAS[hoje+'|'+m.id]; return mk && mk.status==='ES'; });
+  if(es.length){
+    h += '<div class="banner" style="background:#ecfeff; border-color:#a5f3fc; color:#155e75"><b>📌 Escalados para hoje:</b> '+
+      es.map(function(m){return m.nome;}).join(' · ')+
+      '<br><button class="btn verde" style="margin-top:7px; padding:8px 12px; font-size:12px" onclick="confirmaEscaladosHoje()">✔ CONFIRMAR TODOS COMO TRABALHOU</button></div>';
+  }
   var pf = precisamFolgar(hoje);
-  if(!pf.length){ el.innerHTML=''; return; }
-  el.innerHTML = '<div class="banner"><b>⚠ Regra 5x2 — precisam folgar:</b> '+
-    pf.map(function(m){ return m.nome+' ('+seqTrabalhada(m.id,hoje)+' dias seguidos)'; }).join(' · ')+'</div>';
+  if(pf.length){
+    h += '<div class="banner"><b>⚠ Regra 5x2 — precisam folgar:</b> '+
+      pf.map(function(m){ return m.nome+' ('+seqTrabalhada(m.id,hoje)+' dias seguidos)'; }).join(' · ')+'</div>';
+  }
+  el.innerHTML = h;
+}
+function confirmaEscaladosHoje(){
+  var hoje = hojeISO(), n=0;
+  ativos().forEach(function(m){
+    var k = hoje+'|'+m.id, mk = MARCAS[k];
+    if(mk && mk.status==='ES'){
+      MARCAS[k] = {status:'T', obs:mk.obs||''};
+      enfileira({t:'up', tab:'mot_marcas', pk:'chave', row:{chave:k, dia:hoje, motorista_id:m.id, status:'T', obs:mk.obs||'', atualizado_em:new Date().toISOString()}});
+      n++;
+    }
+  });
+  salvaCache(); renderTudo();
+  toast(n+' motorista(s) confirmado(s) como TRABALHOU.');
 }
 function renderGrade(){
   var ms = ativos(), dias = diasDoMes(mesAno), hoje = hojeISO();
@@ -765,12 +809,14 @@ function renderGrade(){
   h += '</tr></thead><tbody>';
   dias.forEach(function(d){
     var ds = diaSemana(d);
-    var cls = (ds==='SÁB'||ds==='DOM'?'fds ':'')+(d===hoje?'hoje':'');
-    h += '<tr class="'+cls+'"><td>'+d.slice(8,10)+' <small style="color:var(--muted)">'+ds+'</small></td>';
+    var fer = feriadoNacional(d);
+    var cls = (ds==='SÁB'?'fds ':'')+((ds==='DOM'||fer)?'domfer ':'')+(d===hoje?'hoje':'');
+    h += '<tr class="'+cls+'"><td>'+d.slice(8,10)+' <small style="color:var(--muted)">'+ds+'</small>'+
+         (fer?'<br><small class="fer" style="font-weight:800">★ '+fer+'</small>':'')+'</td>';
     ms.forEach(function(m){
       var ch = d+'|'+m.id, mk = MARCAS[ch];
       var st = mk?mk.status:'';
-      var seq = (st==='T') ? seqTrabalhada(m.id,d)+1 : 0;
+      var seq = trabalhando(st) ? seqTrabalhada(m.id,d)+1 : 0;
       var alerta = seq>=6 ? '<span class="alerta">⚠</span>' : '';
       var obsdot = (mk && mk.obs) ? '<span class="obsdot">💬</span>' : '';
       h += '<td><button class="cel '+(st?STATUS[st].cls:'vazia')+'" onclick="abreFicha(\''+ch+'\')">'+
@@ -813,12 +859,12 @@ function salvaMinimo(){
 function renderRelatorio(){
   var dias = diasDoMes(mesAno), h='';
   ativos().forEach(function(m){
-    var c={T:0,FO:0,FA:0,AT:0,FE:0,MT:0,DF:0}, seq=0, maxSeq=0, viol=[], faltas=[], obs=[];
+    var c={ES:0,T:0,FO:0,FA:0,AT:0,FE:0,MT:0,DF:0}, seq=0, maxSeq=0, viol=[], faltas=[], obs=[];
     dias.forEach(function(d){
       var mk = MARCAS[d+'|'+m.id];
       var st = mk?mk.status:'';
       if(st){ c[st]++; }
-      if(st==='T'){ seq = seqTrabalhada(m.id,d)+1; if(seq>maxSeq) maxSeq=seq; if(seq===6) viol.push(dataBR(d)); }
+      if(trabalhando(st)){ seq = seqTrabalhada(m.id,d)+1; if(seq>maxSeq) maxSeq=seq; if(seq===6) viol.push(dataBR(d)); }
       if(st==='FA') faltas.push(dataBR(d));
       if(st==='AT') faltas.push(dataBR(d)+' (atestado)');
       if(mk && mk.obs) obs.push(d.slice(8,10)+'/'+d.slice(5,7)+': '+mk.obs);
@@ -826,6 +872,7 @@ function renderRelatorio(){
     h += '<div class="rel"><h3>'+m.nome+(m.vinculo?' <span class="chip">'+m.vinculo+'</span>':'')+'</h3>'+
       '<div class="nums">'+
       '<span style="background:var(--t)">'+c.T+' trabalhados</span>'+
+      (c.ES?'<span style="background:#0891b2">'+c.ES+' escalados</span>':'')+
       '<span style="background:var(--fo)">'+c.FO+' folgas</span>'+
       (c.FA?'<span style="background:var(--fa)">'+c.FA+' faltas</span>':'')+
       (c.AT?'<span style="background:var(--at)">'+c.AT+' atestados</span>':'')+
@@ -1345,7 +1392,7 @@ function semearForn(){
 /* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
 function diagnostico(){
   var res = [];
-  res.push('ℹ Versão do sistema: v7 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
+  res.push('ℹ Versão do sistema: v8 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
   res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
     : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
   var terminou = false;
