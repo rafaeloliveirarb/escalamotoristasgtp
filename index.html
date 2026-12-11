@@ -133,8 +133,12 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 }
 /* folha da requisição */
 .req-folha{font-family:Arial,Helvetica,sans-serif; color:#111; max-width:720px; margin:0 auto; font-size:13px}
-.req-folha .cab{display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0f2b46; padding-bottom:8px; margin-bottom:12px}
-.req-folha .cab h1{font-size:19px; margin:0; color:#0f2b46}
+.req-folha .cab{display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:3px solid #0f2b46; padding-bottom:8px; margin-bottom:12px}
+.req-folha .cab h1{font-size:17px; margin:0; color:#0f2b46; text-align:center; flex:1}
+.logomarca{display:flex; align-items:center; gap:8px; white-space:nowrap}
+.logomarca .lt b{display:block; font-size:13px; color:#0f2b46; letter-spacing:1px; line-height:1.1}
+.logomarca .lt small{display:block; font-size:10px; font-weight:800; color:#f59e0b; letter-spacing:3px}
+.logomarca img{height:46px}
 .req-folha .cab .emp{font-size:12px; font-weight:700; text-align:right; line-height:1.4}
 .req-folha h2{font-size:13px; background:#eef2f7; border-left:4px solid #0f2b46; padding:5px 8px; margin:14px 0 7px}
 .req-folha .linha{display:flex; gap:14px; margin-bottom:4px}
@@ -152,7 +156,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v12</small></h1>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v13</small></h1>
   <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
@@ -1169,6 +1173,17 @@ function renderForn(){
   document.getElementById('fornLista').innerHTML = h || '<p class="sub">Nenhum prestador.</p>';
 }
 
+/* ---- logomarca das folhas impressas ---- */
+var LOGO_EMPRESA = '';   /* cole aqui a logo oficial em data:image/png;base64,... que ela substitui o desenho */
+function logoHTML(){
+  if(LOGO_EMPRESA) return '<div class="logomarca"><img src="'+LOGO_EMPRESA+'" alt="Grupo Tendas Plenart"></div>';
+  return '<div class="logomarca">'+
+    '<svg width="40" height="32" viewBox="0 0 40 32" xmlns="http://www.w3.org/2000/svg">'+
+    '<path d="M20 2 L38 30 H24 L20 22 L16 30 H2 Z" fill="#f59e0b" stroke="#0f2b46" stroke-width="2" stroke-linejoin="round"/>'+
+    '</svg>'+
+    '<div class="lt"><b>GRUPO TENDAS</b><small>PLENART</small></div></div>';
+}
+
 /* ---- requisição de pagamento ---- */
 function renderReqItens(){
   var fid = document.getElementById('rForn').value;
@@ -1284,7 +1299,7 @@ function imprimeReq(id){
     '<div>( '+(r.doc==='SEM'?'X':'&nbsp;&nbsp;')+' ) Sem documentação fiscal</div>';
   document.getElementById('printArea').innerHTML =
     '<div class="req-folha">'+
-    '<div class="cab"><h1>SOLICITAÇÃO DE PAGAMENTO</h1><div class="emp">GRUPO TENDAS PLENART<br>Nº '+String(r.numero).padStart(3,'0')+' · '+dataBR(r.criado_em.slice(0,10))+'</div></div>'+
+    '<div class="cab">'+logoHTML()+'<h1>SOLICITAÇÃO DE PAGAMENTO</h1><div class="emp">Nº '+String(r.numero).padStart(3,'0')+'<br>'+dataBR(r.criado_em.slice(0,10))+'</div></div>'+
     '<h2>1. DADOS GERAIS</h2>'+
     '<div class="linha"><span><b>Data de vencimento:</b> '+dataBR(r.vencimento)+'</span></div>'+
     '<div class="linha"><span><b>Obra:</b> '+esc(r.obra||'—')+'</span></div>'+
@@ -1342,7 +1357,7 @@ function gerarRelatorio(){
   var stTx = {PENDENTE:'A PAGAR', SOLICITADO:'SOLICITADO', PAGO:'PAGO'};
   var baseTx = base==='PAGAMENTO'?'data de pagamento':(base==='VENCIMENTO'?'data de vencimento':'data do serviço');
   var h = '<div class="req-folha">'+
-    '<div class="cab"><h1>RELATÓRIO DE MANUTENÇÕES — FROTA</h1><div class="emp">GRUPO TENDAS PLENART<br>Emitido em '+dataBR(hojeISO())+'</div></div>'+
+    '<div class="cab">'+logoHTML()+'<h1>RELATÓRIO DE MANUTENÇÕES — FROTA</h1><div class="emp">Emitido em<br>'+dataBR(hojeISO())+'</div></div>'+
     '<div class="linha"><span><b>Período:</b> '+dataBR(de)+' a '+dataBR(ate)+' (por '+baseTx+')</span></div>'+
     (ff?'<div class="linha"><span><b>Prestador:</b> '+esc((fornDe(ff)||{}).nome||'')+'</span></div>':'')+
     (st?'<div class="linha"><span><b>Situação:</b> '+stTx[st]+'</span></div>':'');
@@ -1487,7 +1502,7 @@ function arrumaPrestadores(){
 /* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
 function diagnostico(){
   var res = [];
-  res.push('ℹ Versão do sistema: v12 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
+  res.push('ℹ Versão do sistema: v13 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
   res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
     : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
   var terminou = false;
