@@ -152,7 +152,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v11</small></h1>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v12</small></h1>
   <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
@@ -1327,10 +1327,10 @@ function gerarRelatorio(){
     if(!dataBase || dataBase<de || dataBase>ate) return;
     if(ff && m.fornecedor_id!==ff) return;
     if(st && m.status!==st) return;
-    var f = fornDe(m.fornecedor_id);
-    var fn = f ? f.nome : (r && r.dados && r.dados.fornecedor ? r.dados.fornecedor.nome : '?');
-    linhas.push({data:m.data, veiculo:m.veiculo, desc:m.descricao, forn:fn, valor:+m.valor||0,
-      status:m.status, num:r?String(r.numero).padStart(3,'0'):'', venc:venc, pago:pago});
+    var f = fornDe(m.fornecedor_id) || (r && r.dados ? r.dados.fornecedor : null);
+    var fn = f ? f.nome : '?';
+    linhas.push({data:m.data, veiculo:m.veiculo, desc:m.descricao, forn:fn, fobj:f, valor:+m.valor||0,
+      status:m.status, num:r?String(r.numero).padStart(3,'0'):'', empresa:r?(r.empresa||''):'', venc:venc, pago:pago});
   });
   if(!linhas.length){ toast('Nenhum serviço encontrado nesse período com esses filtros.'); return; }
   var chave = grupo==='forn' ? function(l){return l.forn;} : grupo==='veic' ? function(l){return l.veiculo;} : function(l){return '';};
@@ -1347,26 +1347,38 @@ function gerarRelatorio(){
     (ff?'<div class="linha"><span><b>Prestador:</b> '+esc((fornDe(ff)||{}).nome||'')+'</span></div>':'')+
     (st?'<div class="linha"><span><b>Situação:</b> '+stTx[st]+'</span></div>':'');
   var totalGeral=0, grupoAtual=null, subtotal=0, abriu=false;
+  function pixTexto(f){
+    if(!f || !f.pix) return '';
+    return f.pix + (f.tipo_pix?' ('+f.tipo_pix+')':'') + (f.titular?' — Titular: '+f.titular:'');
+  }
   function cabecaTabela(){
-    return '<table><tr><th>Data</th><th>Veículo</th><th>Serviço</th>'+(grupo!=='forn'?'<th>Prestador</th>':'')+
-      '<th>Nº Sol.</th><th>Situação</th><th>Pago em</th><th class="v">Valor</th></tr>';
+    return '<table><tr><th>Prestação do serviço</th><th>Veículo</th><th>Serviço</th>'+(grupo!=='forn'?'<th>Prestador / PIX</th>':'')+
+      '<th>Solicitação</th><th>Situação</th><th class="v">Valor</th></tr>';
   }
   function fechaGrupo(){
     if(!abriu) return;
-    h += '<tr class="total"><td colspan="'+(grupo!=='forn'?7:6)+'">SUBTOTAL</td><td class="v">'+fmt$(subtotal)+'</td></tr></table>';
+    h += '<tr class="total"><td colspan="'+(grupo!=='forn'?6:5)+'">SUBTOTAL</td><td class="v">'+fmt$(subtotal)+'</td></tr></table>';
   }
   linhas.forEach(function(l){
     var g = chave(l);
     if(grupo!=='data' && g!==grupoAtual){
       fechaGrupo();
       grupoAtual=g; subtotal=0; abriu=true;
-      h += '<h2>'+esc(g)+'</h2>'+cabecaTabela();
+      h += '<h2>'+esc(g)+'</h2>';
+      if(grupo==='forn'){
+        var fo = l.fobj;
+        h += '<div class="linha"><span><b>Chave PIX:</b> '+esc(pixTexto(fo)||'— sem chave cadastrada —')+'</span></div>'+
+             (fo && fo.cpfcnpj?'<div class="linha"><span><b>CPF / CNPJ:</b> '+esc(fo.cpfcnpj)+'</span></div>':'');
+      }
+      h += cabecaTabela();
     }
     if(grupo==='data' && !abriu){ abriu=true; h += '<h2>SERVIÇOS NO PERÍODO</h2>'+cabecaTabela(); }
     subtotal += l.valor; totalGeral += l.valor;
+    var sol = l.num ? ('Nº '+l.num+(l.empresa?' · '+esc(l.empresa):'')+(l.venc?' · venc. '+dataBR(l.venc):'')) : '—';
+    var sit = stTx[l.status] + (l.pago?' em '+dataBR(l.pago):'');
     h += '<tr><td>'+dataBR(l.data)+'</td><td>'+esc(l.veiculo)+'</td><td>'+esc(l.desc)+'</td>'+
-      (grupo!=='forn'?'<td>'+esc(l.forn)+'</td>':'')+
-      '<td>'+(l.num||'—')+'</td><td>'+stTx[l.status]+'</td><td>'+(l.pago?dataBR(l.pago):'—')+'</td><td class="v">'+fmt$(l.valor)+'</td></tr>';
+      (grupo!=='forn'?'<td>'+esc(l.forn)+(pixTexto(l.fobj)?'<br><small>PIX: '+esc(pixTexto(l.fobj))+'</small>':'')+'</td>':'')+
+      '<td>'+sol+'</td><td>'+sit+'</td><td class="v">'+fmt$(l.valor)+'</td></tr>';
   });
   fechaGrupo();
   h += '<h2>RESUMO</h2><table>'+
@@ -1475,7 +1487,7 @@ function arrumaPrestadores(){
 /* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
 function diagnostico(){
   var res = [];
-  res.push('ℹ Versão do sistema: v11 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
+  res.push('ℹ Versão do sistema: v12 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
   res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
     : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
   var terminou = false;
