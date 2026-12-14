@@ -156,7 +156,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v14</small></h1>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v15</small></h1>
   <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
@@ -199,8 +199,17 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <!-- RELATÓRIO -->
 <div class="view" id="v-relatorio">
   <div class="panel">
-    <h2>📊 Relatório do mês</h2>
-    <p class="sub">Resumo por motorista: dias trabalhados, folgas e os avisos da regra 5x2.</p>
+    <h2>🖨 Imprimir relatório dos dias</h2>
+    <p class="sub">Escolha o período e o motorista (ou todos). Sai pronto para imprimir ou salvar em PDF, com a logo da empresa.</p>
+    <div class="f2">
+      <label class="f"><i>De</i><input type="date" id="rmDe"></label>
+      <label class="f"><i>Até</i><input type="date" id="rmAte"></label>
+    </div>
+    <label class="f"><i>Motorista</i><select id="rmMot"></select></label>
+    <button class="btn lar bloco" onclick="gerarRelatorioMotoristas()">🖨 EMITIR RELATÓRIO</button>
+  </div>
+  <div class="panel">
+    <h2>📊 Resumo do mês na tela</h2>
     <div id="relLista"></div>
   </div>
 </div>
@@ -864,8 +873,75 @@ function salvaMinimo(){
   enfileira({t:'up', tab:'mot_config', pk:'chave', row:{chave:'minimo_dia', dados:{valor:MINIMO}, atualizado_em:new Date().toISOString()}});
   salvaCache();
 }
+function gerarRelatorioMotoristas(){
+  var de = document.getElementById('rmDe').value, ate = document.getElementById('rmAte').value;
+  if(!de || !ate){ toast('Escolha o período (de / até).'); return; }
+  if(de > ate){ toast('A data DE não pode ser depois da ATÉ.'); return; }
+  var mid = document.getElementById('rmMot').value;
+  var ms = ativos().filter(function(m){ return !mid || m.id===mid; });
+  if(!ms.length){ toast('Nenhum motorista.'); return; }
+  /* lista de dias do período (limite de segurança: 1 ano) */
+  var dias=[], d=de, guarda=0;
+  while(d<=ate && guarda<370){ dias.push(d); d=addDias(d,1); guarda++; }
+  var stTx = {T:'TRABALHOU', ES:'ESCALADO', FO:'FOLGA', FA:'FALTOU', AT:'ATESTADO', FE:'FÉRIAS', MT:'MANUTENÇÃO', DF:'DOM/FER'};
+  var tot = {T:0,ES:0,FO:0,FA:0,AT:0,FE:0,MT:0,DF:0};
+  var linhas=[], detalhes=[];
+  ms.forEach(function(m){
+    var c={T:0,ES:0,FO:0,FA:0,AT:0,FE:0,MT:0,DF:0}, seq=0, maxSeq=0, viol=[], faltas=[], obs=[];
+    dias.forEach(function(di){
+      var mk = MARCAS[di+'|'+m.id];
+      var st = mk?mk.status:'';
+      if(st && c[st]!==undefined){ c[st]++; tot[st]++; }
+      if(trabalhando(st)){ seq++; if(seq>maxSeq) maxSeq=seq; if(seq===6) viol.push(dataBR(di)); }
+      else seq=0;
+      if(st==='FA') faltas.push(dataBR(di));
+      if(st==='AT') faltas.push(dataBR(di)+' (atestado)');
+      if(mk && mk.obs) obs.push(dataBR(di).slice(0,5)+': '+mk.obs);
+    });
+    linhas.push({m:m, c:c, maxSeq:maxSeq});
+    if(viol.length || faltas.length || obs.length) detalhes.push({m:m, viol:viol, faltas:faltas, obs:obs});
+  });
+  var h = '<div class="req-folha">'+
+    '<div class="cab">'+logoHTML()+'<h1>RELATÓRIO DE DIAS — MOTORISTAS</h1><div class="emp">Emitido em<br>'+dataBR(hojeISO())+'</div></div>'+
+    '<div class="linha"><span><b>Período:</b> '+dataBR(de)+' a '+dataBR(ate)+' ('+dias.length+' dias)</span></div>'+
+    (mid?'<div class="linha"><span><b>Motorista:</b> '+esc(ms[0].nome)+'</span></div>':'')+
+    '<h2>RESUMO POR MOTORISTA</h2>'+
+    '<table><tr><th>Motorista</th><th class="v">Trab.</th><th class="v">Escal.</th><th class="v">Folga</th><th class="v">Falta</th><th class="v">Atest.</th><th class="v">Férias</th><th class="v">Manut.</th><th class="v">Dom/Fer</th><th class="v">Maior seq.</th></tr>';
+  linhas.forEach(function(l){
+    h += '<tr><td>'+esc(l.m.nome)+'</td><td class="v">'+l.c.T+'</td><td class="v">'+l.c.ES+'</td><td class="v">'+l.c.FO+'</td><td class="v">'+l.c.FA+'</td><td class="v">'+l.c.AT+'</td><td class="v">'+l.c.FE+'</td><td class="v">'+l.c.MT+'</td><td class="v">'+l.c.DF+'</td><td class="v">'+l.maxSeq+'</td></tr>';
+  });
+  if(ms.length>1){
+    h += '<tr class="total"><td>TOTAL</td><td class="v">'+tot.T+'</td><td class="v">'+tot.ES+'</td><td class="v">'+tot.FO+'</td><td class="v">'+tot.FA+'</td><td class="v">'+tot.AT+'</td><td class="v">'+tot.FE+'</td><td class="v">'+tot.MT+'</td><td class="v">'+tot.DF+'</td><td class="v">—</td></tr>';
+  }
+  h += '</table>';
+  if(detalhes.length){
+    h += '<h2>OCORRÊNCIAS NO PERÍODO</h2>';
+    detalhes.forEach(function(dt){
+      h += '<div class="linha" style="display:block; margin-bottom:8px"><b>'+esc(dt.m.nome)+'</b><br>'+
+        (dt.viol.length?'⚠ Passou do 5x2 (6+ dias seguidos) em: '+dt.viol.join(', ')+'<br>':'')+
+        (dt.faltas.length?'Faltas/atestados: '+dt.faltas.join(', ')+'<br>':'')+
+        (dt.obs.length?'Obs.: '+dt.obs.map(esc).join(' · '):'')+
+        '</div>';
+    });
+  }
+  h += '</div>';
+  document.getElementById('printArea').innerHTML = h;
+  document.body.classList.add('imprimindo');
+  setTimeout(function(){
+    window.print();
+    setTimeout(function(){ document.body.classList.remove('imprimindo'); }, 500);
+  }, 150);
+}
 function renderRelatorio(){
   var dias = diasDoMes(mesAno), h='';
+  var dm = diasDoMes(mesAno);
+  if(!document.getElementById('rmDe').value){
+    document.getElementById('rmDe').value = dm[0];
+    document.getElementById('rmAte').value = dm[dm.length-1];
+  }
+  var sel = document.getElementById('rmMot'), vsel = sel.value;
+  sel.innerHTML = '<option value="">TODOS</option>'+ativos().map(function(m){ return '<option value="'+m.id+'">'+esc(m.nome)+'</option>'; }).join('');
+  if(vsel) sel.value = vsel;
   ativos().forEach(function(m){
     var c={ES:0,T:0,FO:0,FA:0,AT:0,FE:0,MT:0,DF:0}, seq=0, maxSeq=0, viol=[], faltas=[], obs=[];
     dias.forEach(function(d){
@@ -1502,7 +1578,7 @@ function arrumaPrestadores(){
 /* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
 function diagnostico(){
   var res = [];
-  res.push('ℹ Versão do sistema: v14 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
+  res.push('ℹ Versão do sistema: v15 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
   res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
     : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
   var terminou = false;
