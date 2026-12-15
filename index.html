@@ -156,7 +156,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v15</small></h1>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v16</small></h1>
   <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
@@ -602,6 +602,16 @@ function marca(chave, status, obs){
 
 /* ================== REGRA 5x2 ================== */
 function ativos(){ return MOT.filter(function(m){ return m.ativo!==false; }); }
+function saiu(m, dia){ return !!(m.saida && dia >= m.saida); }
+function naEmpresa(m, dia){ return m.ativo!==false && !saiu(m, dia); }
+function equipeDoDia(dia){ return MOT.filter(function(m){ return naEmpresa(m, dia); }); }
+function temMarcaNoPeriodo(mid, de, ate){
+  for(var k in MARCAS){
+    var p = k.split('|');
+    if(p[1]===mid && p[0]>=de && p[0]<=ate) return true;
+  }
+  return false;
+}
 function seqTrabalhada(mid, diaISO){
   /* dias seguidos TRABALHANDO antes do dia (dia em branco quebra a sequência) */
   var s=0, d=addDias(diaISO,-1);
@@ -622,7 +632,7 @@ function foraDoDia(mid, diaISO){
 function sugestaoDoDia(diaISO){
   /* ranking: quem está melhor para trabalhar no dia */
   var lista = [];
-  ativos().forEach(function(m){
+  equipeDoDia(diaISO).forEach(function(m){
     var mk = MARCAS[diaISO+'|'+m.id];
     var seq = seqTrabalhada(m.id, diaISO);
     var motivo = [];
@@ -643,7 +653,7 @@ function sugestaoDoDia(diaISO){
   return lista;
 }
 function precisamFolgar(diaISO){
-  return ativos().filter(function(m){
+  return equipeDoDia(diaISO).filter(function(m){
     if(foraDoDia(m.id, diaISO)) return false;
     var mk = MARCAS[diaISO+'|'+m.id];
     if(mk && mk.status==='FO') return false;
@@ -653,9 +663,9 @@ function precisamFolgar(diaISO){
 
 /* ================== GERADOR 5x2 ================== */
 function gerar5x2(inicio, fim){
-  /* devolve {dia: {mid: 'T'|'FO'}} só para células em branco */
+  /* devolve {dia: {mid: 'T'|'ES'|'FO'}} só para células em branco; quem saiu da empresa fica de fora */
   var plano = {};
-  var ms = ativos();
+  var ms = ativos().filter(function(m){ return !m.saida || m.saida > inicio; });
   var est = {};  // estado por motorista: seq (dias seguidos T), deveFolga (2ª folga do par)
   ms.forEach(function(m){
     est[m.id] = {seq: seqTrabalhada(m.id, inicio), deveFolga: 0};
@@ -666,9 +676,10 @@ function gerar5x2(inicio, fim){
   });
   var d = inicio;
   while(d <= fim){
-    var maxFolgas = Math.max(0, ms.length - MINIMO);
+    var presentes = ms.filter(function(m){ return naEmpresa(m, d); });
+    var maxFolgas = Math.max(0, presentes.length - MINIMO);
     var fixosFolga = 0, livres = [];
-    ms.forEach(function(m){
+    presentes.forEach(function(m){
       var mk = MARCAS[d+'|'+m.id];
       if(mk){
         /* marcação existente manda */
@@ -727,7 +738,7 @@ function previewGerar(){
   var h = '';
   if(!tot){ document.getElementById('gerPreview').innerHTML='<p class="sub">Nada em branco para preencher nesse período.</p>'; return; }
   h += '<div class="panel" style="background:#f8fafc; margin-bottom:10px"><b style="font-size:13px">Folgas que o sistema vai marcar:</b>';
-  ativos().forEach(function(m){
+  ativos().filter(function(m){ return !m.saida || m.saida > ini; }).forEach(function(m){
     var f = porM[m.id];
     h += '<div class="prevdia"><b>'+m.nome+'</b> — '+(f && f.length ? 'folga dia '+f.join(', ') : 'sem folga nova (já tem marcação ou segue trabalhando)')+'</div>';
   });
@@ -793,7 +804,7 @@ function renderBanner(){
   var el = document.getElementById('bannerFolga');
   if(hoje.slice(0,7)!==mesAno){ el.innerHTML=''; return; }
   var h = '';
-  var es = ativos().filter(function(m){ var mk=MARCAS[hoje+'|'+m.id]; return mk && mk.status==='ES'; });
+  var es = equipeDoDia(hoje).filter(function(m){ var mk=MARCAS[hoje+'|'+m.id]; return mk && mk.status==='ES'; });
   if(es.length){
     h += '<div class="banner" style="background:#ecfeff; border-color:#a5f3fc; color:#155e75"><b>📌 Escalados para hoje:</b> '+
       es.map(function(m){return m.nome;}).join(' · ')+
@@ -808,7 +819,7 @@ function renderBanner(){
 }
 function confirmaEscaladosHoje(){
   var hoje = hojeISO(), n=0;
-  ativos().forEach(function(m){
+  equipeDoDia(hoje).forEach(function(m){
     var k = hoje+'|'+m.id, mk = MARCAS[k];
     if(mk && mk.status==='ES'){
       MARCAS[k] = {status:'T', obs:mk.obs||''};
@@ -820,7 +831,9 @@ function confirmaEscaladosHoje(){
   toast(n+' motorista(s) confirmado(s) como TRABALHOU.');
 }
 function renderGrade(){
-  var ms = ativos(), dias = diasDoMes(mesAno), hoje = hojeISO();
+  /* desligado: aparece nos meses até a saída (histórico), some nos meses seguintes */
+  var ms = ativos().filter(function(m){ return !m.saida || m.saida > mesAno+'-01'; });
+  var dias = diasDoMes(mesAno), hoje = hojeISO();
   var h = '<thead><tr><th class="dia">DIA</th>';
   ms.forEach(function(m){ h+='<th>'+m.nome+'</th>'; });
   h += '</tr></thead><tbody>';
@@ -831,6 +844,10 @@ function renderGrade(){
     h += '<tr class="'+cls+'"><td>'+d.slice(8,10)+' <small>'+ds+'</small>'+
          (fer?'<br><small class="fer" style="font-weight:800">★ '+fer+'</small>':'')+'</td>';
     ms.forEach(function(m){
+      if(saiu(m, d)){
+        h += '<td><button class="cel vazia" disabled style="opacity:.2">✕</button></td>';
+        return;
+      }
       var ch = d+'|'+m.id, mk = MARCAS[ch];
       var st = mk?mk.status:'';
       var seq = trabalhando(st) ? seqTrabalhada(m.id,d)+1 : 0;
@@ -863,7 +880,7 @@ function renderSugestao(){
   montaMinimo();
 }
 function montaMinimo(){
-  var sel = document.getElementById('gerMin'), n = ativos().length;
+  var sel = document.getElementById('gerMin'), n = equipeDoDia(hojeISO()).length || ativos().length;
   var h='';
   for(var i=1;i<=n;i++) h+='<option value="'+i+'"'+(i===Math.min(MINIMO,n)?' selected':'')+'>'+i+' de '+n+'</option>';
   sel.innerHTML=h;
@@ -878,7 +895,11 @@ function gerarRelatorioMotoristas(){
   if(!de || !ate){ toast('Escolha o período (de / até).'); return; }
   if(de > ate){ toast('A data DE não pode ser depois da ATÉ.'); return; }
   var mid = document.getElementById('rmMot').value;
-  var ms = ativos().filter(function(m){ return !mid || m.id===mid; });
+  /* desligado entra no relatório se tiver histórico no período */
+  var ms = MOT.filter(function(m){
+    if(mid) return m.id===mid;
+    return naEmpresa(m, de) || naEmpresa(m, ate) || temMarcaNoPeriodo(m.id, de, ate);
+  });
   if(!ms.length){ toast('Nenhum motorista.'); return; }
   /* lista de dias do período (limite de segurança: 1 ano) */
   var dias=[], d=de, guarda=0;
@@ -940,9 +961,11 @@ function renderRelatorio(){
     document.getElementById('rmAte').value = dm[dm.length-1];
   }
   var sel = document.getElementById('rmMot'), vsel = sel.value;
-  sel.innerHTML = '<option value="">TODOS</option>'+ativos().map(function(m){ return '<option value="'+m.id+'">'+esc(m.nome)+'</option>'; }).join('');
+  sel.innerHTML = '<option value="">TODOS</option>'+MOT.map(function(m){ return '<option value="'+m.id+'">'+esc(m.nome)+(m.saida?' (SAIU '+dataBR(m.saida)+')':'')+'</option>'; }).join('');
   if(vsel) sel.value = vsel;
-  ativos().forEach(function(m){
+  ativos().filter(function(m){
+    return !m.saida || m.saida > dias[0] || temMarcaNoPeriodo(m.id, dias[0], dias[dias.length-1]);
+  }).forEach(function(m){
     var c={ES:0,T:0,FO:0,FA:0,AT:0,FE:0,MT:0,DF:0}, seq=0, maxSeq=0, viol=[], faltas=[], obs=[];
     dias.forEach(function(d){
       var mk = MARCAS[d+'|'+m.id];
@@ -973,13 +996,44 @@ function renderRelatorio(){
 function renderMotoristas(){
   var h='';
   MOT.forEach(function(m, i){
-    h += '<div class="mlin'+(m.ativo===false?' inativo':'')+'"><b>'+m.nome+(m.vinculo?' <span class="chip">'+m.vinculo+'</span>':'')+'</b>'+
-      '<button onclick="moveMot('+i+',-1)">↑</button>'+
-      '<button onclick="moveMot('+i+',1)">↓</button>'+
-      '<button onclick="ligaMot('+i+')">'+(m.ativo===false?'▶':'⏸')+'</button>'+
+    h += '<div class="mlin'+(m.ativo===false?' inativo':'')+'"><b>'+m.nome+
+      (m.vinculo?' <span class="chip">'+m.vinculo+'</span>':'')+
+      (m.saida?' <span class="chip" style="background:#fee2e2; color:#991b1b">🚪 SAIU EM '+dataBR(m.saida)+'</span>':'')+'</b>'+
+      (m.saida
+        ? '<button onclick="voltaMot('+i+')" title="Voltar para a empresa">↩</button>'
+        : '<button onclick="moveMot('+i+',-1)">↑</button>'+
+          '<button onclick="moveMot('+i+',1)">↓</button>'+
+          '<button onclick="ligaMot('+i+')">'+(m.ativo===false?'▶':'⏸')+'</button>'+
+          '<button onclick="desligaMot('+i+')" title="Saiu da empresa" style="background:#fef3c7">🚪</button>')+
       '<button onclick="tiraMot('+i+')" style="background:#fee2e2">✕</button></div>';
   });
   document.getElementById('motLista').innerHTML = h || '<p class="sub">Nenhum motorista cadastrado.</p>';
+}
+function desligaMot(i){
+  var m = MOT[i];
+  if(!confirm(m.nome+' saiu da empresa?\n\nO histórico de trabalho dele fica guardado, mas de HOJE em diante ele some da escala, das sugestões e do gerador 5x2. As marcações de hoje pra frente são apagadas.')) return;
+  m.saida = hojeISO();
+  /* apaga o que estava marcado/escalado de hoje pra frente */
+  var apagadas = 0;
+  Object.keys(MARCAS).forEach(function(k){
+    var p = k.split('|');
+    if(p[1]===m.id && p[0] >= m.saida){
+      delete MARCAS[k];
+      enfileira({t:'del', tab:'mot_marcas', pk:'chave', val:k});
+      apagadas++;
+    }
+  });
+  enfileira({t:'up', tab:'mot_motoristas', pk:'id', row:m});
+  salvaCache(); renderTudo(); renderMotoristas();
+  toast(m.nome+' desligado. Histórico guardado'+(apagadas?'; '+apagadas+' marcação(ões) futuras apagadas':'')+'.');
+}
+function voltaMot(i){
+  var m = MOT[i];
+  if(!confirm(m.nome+' voltou para a empresa? Ele volta a aparecer na escala de hoje em diante.')) return;
+  m.saida = null;
+  enfileira({t:'up', tab:'mot_motoristas', pk:'id', row:m});
+  salvaCache(); renderTudo(); renderMotoristas();
+  toast(m.nome+' está de volta na escala.');
 }
 function addMotorista(){
   var nome = document.getElementById('novoNome').value.trim().toUpperCase();
@@ -1578,7 +1632,7 @@ function arrumaPrestadores(){
 /* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
 function diagnostico(){
   var res = [];
-  res.push('ℹ Versão do sistema: v15 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
+  res.push('ℹ Versão do sistema: v16 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
   res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
     : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
   var terminou = false;
