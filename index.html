@@ -105,8 +105,8 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 .prevdia b{color:var(--azul)}
 .hide{display:none!important}
 /* ===== FROTA ===== */
-.subabas{display:flex; gap:6px; margin-bottom:12px}
-.subabas button{flex:1; border:none; border-radius:9px; padding:9px 2px; font-size:10px; font-weight:800; background:#e2e8f0; color:#334155; cursor:pointer; white-space:nowrap}
+.subabas{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px}
+.subabas button{flex:1 1 30%; border:none; border-radius:9px; padding:9px 2px; font-size:10px; font-weight:800; background:#e2e8f0; color:#334155; cursor:pointer; white-space:nowrap}
 .subabas button.on{background:var(--azul); color:#fff}
 .mcard{border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; background:#fff}
 .mcard .l1{display:flex; justify-content:space-between; align-items:center; gap:8px}
@@ -156,7 +156,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v16</small></h1>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v17</small></h1>
   <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
@@ -238,6 +238,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
     <button id="sa-req" onclick="subaba('req')">🧾 REQUISIÇÃO</button>
     <button id="sa-forn" onclick="subaba('forn')">👥 PRESTADORES</button>
     <button id="sa-rel" onclick="subaba('rel')">📊 RELATÓRIO</button>
+    <button id="sa-carros" onclick="subaba('carros')">🚗 CARROS</button>
   </div>
 
   <!-- MANUTENÇÕES -->
@@ -249,11 +250,16 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
         <label class="f"><i>Veículo / Equipamento</i><input id="mVeic" list="dlVeic" placeholder="Placa, empilhadeira…"></label>
       </div>
       <datalist id="dlVeic"></datalist>
-      <label class="f"><i>Prestador de serviço</i><select id="mForn"></select></label>
+      <label class="f"><i>Prestador de serviço</i><select id="mForn" onchange="mFornMudou()"></select></label>
+      <label class="f"><i>Chave PIX do pagamento <small style="text-transform:none">(vem do cadastro — pode trocar se o fornecedor pedir outra)</small></i><input id="mPix" placeholder="Escolha o prestador que a chave aparece"></label>
       <label class="f"><i>Serviço prestado / Descrição</i><input id="mDesc" placeholder="Ex.: troca de óleo e filtros"></label>
       <div class="f2">
         <label class="f"><i>Valor (R$)</i><input type="number" step="0.01" id="mValor" placeholder="0,00"></label>
         <label class="f"><i>Obra / Evento (opcional)</i><input id="mObra" placeholder="Ex.: FROTA, nº da OS…"></label>
+      </div>
+      <div class="f2">
+        <label class="f"><i>Empresa do pagamento</i><select id="mEmp"><option>PLENART</option><option>NOVA TENDAS</option></select></label>
+        <label class="f"><i>Data de vencimento</i><input type="date" id="mVenc"></label>
       </div>
       <button class="btn bloco" id="mBtn" onclick="salvaManut()">LANÇAR MANUTENÇÃO</button>
       <button class="btn cinza bloco hide" id="mCancela" style="margin-top:8px" onclick="cancelaEdicao()">CANCELAR EDIÇÃO</button>
@@ -324,6 +330,42 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
         <option value="data">Data (lista corrida)</option>
       </select></label>
       <button class="btn lar bloco" onclick="gerarRelatorio()">🖨 EMITIR RELATÓRIO</button>
+      <button class="btn verde bloco" style="margin-top:8px" onclick="relatorioPagamentos()">💰 LANÇAMENTOS PARA PAGAMENTO (financeiro)</button>
+      <p class="sub" style="margin-top:6px">O de pagamentos sai por empresa (Plenart / Nova Tendas), na ordem do vencimento, com a chave PIX de cada lançamento.</p>
+    </div>
+  </div>
+
+  <!-- CARROS DE PASSEIO -->
+  <div id="sv-carros" class="hide">
+    <div class="panel"><div id="carrosResumo"></div></div>
+    <div class="panel">
+      <h2>🚗 Registrar saída</h2>
+      <label class="f"><i>Carro</i><select id="cVeic"></select></label>
+      <div class="f2">
+        <label class="f"><i>Motorista / Responsável</i><input id="cMot" placeholder="Quem levou o carro"></label>
+        <label class="f"><i>Setor / Motivo</i><select id="cMotivo">
+          <option>VISITA TÉCNICA</option><option>PRODUTOR</option><option>ARQUITETO</option>
+          <option>COMERCIAL</option><option>APOIO MONTAGEM</option><option>OUTRO</option>
+        </select></label>
+      </div>
+      <label class="f"><i>Para onde foi</i><input id="cDestino" placeholder="Local / evento / cliente"></label>
+      <div class="f2">
+        <label class="f"><i>Data da saída</i><input type="date" id="cData"></label>
+        <label class="f"><i>KM na saída</i><input type="number" id="cKm" placeholder="KM do painel"></label>
+      </div>
+      <button class="btn bloco" onclick="registraSaida()">REGISTRAR SAÍDA</button>
+    </div>
+    <div class="panel">
+      <h2>📋 Usos</h2>
+      <label class="f"><i>Carro</i><select id="cFiltro" onchange="renderCarros()"></select></label>
+      <div id="usosLista"></div>
+    </div>
+    <div class="panel">
+      <h2>➕ Cadastrar carro</h2>
+      <div class="f2">
+        <label class="f"><i>Nome / placa</i><input id="cNovo" placeholder="Ex.: ONIX ABC1D23"></label>
+      </div>
+      <button class="btn cinza bloco" onclick="addCarro()">ADICIONAR CARRO</button>
     </div>
   </div>
 
@@ -450,12 +492,12 @@ function trabalhando(st){ return st==='T' || st==='ES'; }
 /* ================== CACHE OFFLINE + FILA ================== */
 var FILA = [];
 function salvaCache(){
-  try{ localStorage.setItem(CACHE_KEY, JSON.stringify({mot:MOT, marcas:MARCAS, minimo:MINIMO, fila:FILA, forn:FORN, manut:MANUT, reqs:REQS})); }catch(e){}
+  try{ localStorage.setItem(CACHE_KEY, JSON.stringify({mot:MOT, marcas:MARCAS, minimo:MINIMO, fila:FILA, forn:FORN, manut:MANUT, reqs:REQS, usos:USOS, carros:CARROS})); }catch(e){}
 }
 function carregaCache(){
   try{
     var c = JSON.parse(localStorage.getItem(CACHE_KEY)||'null');
-    if(c){ MOT=c.mot||[]; MARCAS=c.marcas||{}; MINIMO=c.minimo||6; FILA=c.fila||[]; FORN=c.forn||[]; MANUT=c.manut||[]; REQS=c.reqs||[]; }
+    if(c){ MOT=c.mot||[]; MARCAS=c.marcas||{}; MINIMO=c.minimo||6; FILA=c.fila||[]; FORN=c.forn||[]; MANUT=c.manut||[]; REQS=c.reqs||[]; USOS=c.usos||[]; if(c.carros && c.carros.length) CARROS=c.carros; }
   }catch(e){}
 }
 function enfileira(op){ FILA.push(op); salvaCache(); despacha(); }
@@ -499,7 +541,8 @@ function nuvemCarregar(){
     sb.from('mot_config').select('*'),
     sb.from('mot_fornecedores').select('*'),
     sb.from('mot_manutencoes').select('*'),
-    sb.from('mot_requisicoes').select('*')
+    sb.from('mot_requisicoes').select('*'),
+    sb.from('mot_carros_uso').select('*')
   ]).then(function(rs){
     if(rs[0].error || rs[1].error){ setNuvem(false, motivoErro(rs[0].error || rs[1].error)); return; }
     var pend = {};
@@ -514,7 +557,10 @@ function nuvemCarregar(){
     (rs[1].data||[]).forEach(function(r){ novas[r.chave]={status:r.status, obs:r.obs||''}; });
     Object.keys(MARCAS).forEach(function(k){ if(pend[k]) novas[k]=MARCAS[k]; });
     MARCAS = novas;
-    (rs[2].data||[]).forEach(function(c){ if(c.chave==='minimo_dia' && c.dados && c.dados.valor) MINIMO=+c.dados.valor; });
+    (rs[2].data||[]).forEach(function(c){
+      if(c.chave==='minimo_dia' && c.dados && c.dados.valor) MINIMO=+c.dados.valor;
+      if(c.chave==='carros' && c.dados && c.dados.lista && c.dados.lista.length) CARROS=c.dados.lista;
+    });
     function mescla(serv, local){
       return (serv||[]).filter(function(x){ return !pend[x.id]; })
         .concat(local.filter(function(x){ return pend[x.id]; }));
@@ -522,6 +568,7 @@ function nuvemCarregar(){
     if(!rs[3].error) FORN  = mescla(rs[3].data, FORN);
     if(!rs[4].error) MANUT = mescla(rs[4].data, MANUT);
     if(!rs[5].error) REQS  = mescla(rs[5].data, REQS);
+    if(!rs[6].error) USOS  = mescla(rs[6].data, USOS);
     setNuvem(true);
     salvaCache();
     semear();
@@ -552,6 +599,7 @@ function escutar(){
       .on('postgres_changes', {event:'*', schema:'public', table:'mot_fornecedores'}, function(p){ aplicaLista(FORN, p, function(l){FORN=l;}); })
       .on('postgres_changes', {event:'*', schema:'public', table:'mot_manutencoes'},  function(p){ aplicaLista(MANUT, p, function(l){MANUT=l;}); })
       .on('postgres_changes', {event:'*', schema:'public', table:'mot_requisicoes'}, function(p){ aplicaLista(REQS, p, function(l){REQS=l;}); })
+      .on('postgres_changes', {event:'*', schema:'public', table:'mot_carros_uso'}, function(p){ aplicaLista(USOS, p, function(l){USOS=l;}); })
       .subscribe();
   }catch(e){}
 }
@@ -778,7 +826,7 @@ function aba(q){
   if(q==='frota') renderFrota();
 }
 function subaba(q){
-  ['manut','req','forn','rel'].forEach(function(v){
+  ['manut','req','forn','rel','carros'].forEach(function(v){
     document.getElementById('sv-'+v).classList.toggle('hide', v!==q);
     document.getElementById('sa-'+v).classList.toggle('on', v===q);
   });
@@ -1122,6 +1170,7 @@ function renderFrota(){
   if(!document.getElementById('sv-manut').classList.contains('hide')){ montaSelForn(); renderManut(); }
   if(!document.getElementById('sv-req').classList.contains('hide')){ montaSelForn(); renderReqItens(); renderReqs(); }
   if(!document.getElementById('sv-forn').classList.contains('hide')) renderForn();
+  if(!document.getElementById('sv-carros').classList.contains('hide')) renderCarros();
   if(!document.getElementById('sv-rel').classList.contains('hide')){
     montaSelForn();
     if(!document.getElementById('relDe').value){
@@ -1149,6 +1198,10 @@ function montaSelForn(){
 function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 /* ---- manutenções ---- */
+function mFornMudou(){
+  var f = fornDe(document.getElementById('mForn').value);
+  document.getElementById('mPix').value = f ? (f.pix||'') : '';
+}
 function salvaManut(){
   var data = document.getElementById('mData').value;
   var veic = document.getElementById('mVeic').value.trim().toUpperCase();
@@ -1156,6 +1209,9 @@ function salvaManut(){
   var desc = document.getElementById('mDesc').value.trim().toUpperCase();
   var val  = parseFloat(document.getElementById('mValor').value);
   var obra = document.getElementById('mObra').value.trim().toUpperCase();
+  var emp  = document.getElementById('mEmp').value;
+  var venc = document.getElementById('mVenc').value;
+  var pix  = document.getElementById('mPix').value.trim();
   if(!data){ toast('Coloque a data.'); return; }
   if(!veic){ toast('Coloque o veículo ou equipamento.'); return; }
   if(!fid){ toast('Escolha o prestador de serviço (cadastre na aba PRESTADORES se precisar).'); return; }
@@ -1166,9 +1222,11 @@ function salvaManut(){
     m = MANUT.filter(function(x){return x.id===editManutId;})[0];
     if(!m) return;
     m.data=data; m.veiculo=veic; m.fornecedor_id=fid; m.descricao=desc; m.valor=val; m.obra=obra;
+    m.empresa=emp; m.vencimento=venc||null; m.pix=pix;
     m.atualizado_em=new Date().toISOString();
   }else{
     m = {id:novoId('m'), data:data, veiculo:veic, fornecedor_id:fid, descricao:desc, valor:val, obra:obra,
+         empresa:emp, vencimento:venc||null, pix:pix,
          status:'PENDENTE', requisicao_id:'', criado_em:new Date().toISOString(), atualizado_em:new Date().toISOString()};
     MANUT.push(m);
   }
@@ -1196,6 +1254,9 @@ function editaManut(id){
   document.getElementById('mDesc').value = m.descricao;
   document.getElementById('mValor').value = m.valor;
   document.getElementById('mObra').value = m.obra||'';
+  document.getElementById('mEmp').value = m.empresa||'PLENART';
+  document.getElementById('mVenc').value = m.vencimento||'';
+  document.getElementById('mPix').value = m.pix || (fornDe(m.fornecedor_id)||{}).pix || '';
   document.getElementById('mBtn').textContent = 'SALVAR ALTERAÇÃO';
   document.getElementById('mCancela').classList.remove('hide');
   window.scrollTo({top:0, behavior:'smooth'});
@@ -1208,6 +1269,8 @@ function cancelaEdicao(){
   document.getElementById('mValor').value = '';
   document.getElementById('mObra').value = '';
   document.getElementById('mForn').value = '';
+  document.getElementById('mPix').value = '';
+  document.getElementById('mVenc').value = '';
   document.getElementById('mBtn').textContent = 'LANÇAR MANUTENÇÃO';
   document.getElementById('mCancela').classList.add('hide');
 }
@@ -1229,8 +1292,11 @@ function renderManut(){
     if(ff && m.fornecedor_id!==ff) return;
     var f = fornDe(m.fornecedor_id);
     tot += +m.valor||0; n++;
+    var pixUso = m.pix || (f?f.pix:'') || '';
     h += '<div class="mcard"><div class="l1"><b>'+esc(m.veiculo)+'</b><span class="vl">'+fmt$(m.valor)+'</span></div>'+
-      '<div class="l2">'+dataBR(m.data)+' · '+esc(m.descricao)+'<br>'+(f?esc(f.nome):'?')+(m.obra?' · Obra: '+esc(m.obra):'')+'</div>'+
+      '<div class="l2">'+dataBR(m.data)+' · '+esc(m.descricao)+'<br>'+(f?esc(f.nome):'?')+(m.obra?' · Obra: '+esc(m.obra):'')+
+      '<br>'+esc(m.empresa||'PLENART')+(m.vencimento?' · vence '+dataBR(m.vencimento):' · sem vencimento')+
+      (pixUso?'<br>PIX: '+esc(pixUso)+(m.pix && f && m.pix!==f.pix?' <b style="color:#b45309">(chave trocada neste pagamento)</b>':''):'')+'</div>'+
       '<div class="acoes"><span class="stbadge stb-'+m.status+'">'+(m.status==='PENDENTE'?'A PAGAR':m.status==='SOLICITADO'?'SOLICITADO':'PAGO')+'</span>'+
       (m.status==='PENDENTE'?'<button onclick="editaManut(\''+m.id+'\')">✏ Editar</button><button onclick="tiraManut(\''+m.id+'\')" style="background:#fee2e2">✕</button>':'')+
       '</div></div>';
@@ -1331,7 +1397,10 @@ function renderReqItens(){
   h += '<div style="text-align:right; font-weight:800; padding:8px 4px" id="rTotal"></div>';
   box.innerHTML = h;
   form.classList.remove('hide');
-  if(!document.getElementById('rVenc').value) document.getElementById('rVenc').value = hojeISO();
+  var vencs = pend.map(function(m){return m.vencimento;}).filter(Boolean).sort();
+  document.getElementById('rVenc').value = vencs[0] || document.getElementById('rVenc').value || hojeISO();
+  var emps = {}; pend.forEach(function(m){ if(m.empresa) emps[m.empresa]=1; });
+  if(Object.keys(emps).length===1) document.getElementById('rEmp').value = Object.keys(emps)[0];
   var obras = {}; pend.forEach(function(m){ if(m.obra) obras[m.obra]=1; });
   document.getElementById('rObra').value = Object.keys(obras).join(' ; ') || 'FROTA';
   somaReq();
@@ -1360,9 +1429,15 @@ function gerarRequisicao(){
   if(!ids.length){ toast('Marque pelo menos um serviço.'); return; }
   var venc = document.getElementById('rVenc').value;
   if(!venc){ toast('Coloque a data de vencimento.'); return; }
-  if(!f.pix){ toast('Esse prestador está sem chave PIX — preencha na aba PRESTADORES antes de gerar.'); return; }
-  var itens = MANUT.filter(function(m){ return ids.indexOf(m.id)>=0; })
-                   .map(function(m){ return {data:m.data, veiculo:m.veiculo, descricao:m.descricao, valor:+m.valor||0, obra:m.obra||''}; });
+  var sel = MANUT.filter(function(m){ return ids.indexOf(m.id)>=0; });
+  /* se a chave foi trocada no lançamento, a solicitação sai com a chave trocada */
+  var trocadas = {};
+  sel.forEach(function(m){ if(m.pix && m.pix!==f.pix) trocadas[m.pix]=1; });
+  var ks = Object.keys(trocadas);
+  if(ks.length>1){ toast('Os serviços marcados têm chaves PIX diferentes — gere uma solicitação para cada chave.'); return; }
+  var pixUso = ks.length===1 ? ks[0] : (f.pix||'');
+  if(!pixUso){ toast('Sem chave PIX — preencha no cadastro do prestador ou no lançamento.'); return; }
+  var itens = sel.map(function(m){ return {data:m.data, veiculo:m.veiculo, descricao:m.descricao, valor:+m.valor||0, obra:m.obra||''}; });
   var tot=0; itens.forEach(function(i){ tot+=i.valor; });
   var r = {
     id:novoId('r'), numero:proxNumero(), fornecedor_id:fid,
@@ -1370,7 +1445,7 @@ function gerarRequisicao(){
     empresa:document.getElementById('rEmp').value,
     doc:document.getElementById('rDoc').value, doc_num:document.getElementById('rDocNum').value.trim(),
     total:tot, status:'SOLICITADA',
-    dados:{fornecedor:{nome:f.nome, cpfcnpj:f.cpfcnpj||'', pix:f.pix||'', tipo_pix:f.tipo_pix||'', titular:f.titular||''}, itens:itens},
+    dados:{fornecedor:{nome:f.nome, cpfcnpj:f.cpfcnpj||'', pix:pixUso, tipo_pix:(ks.length===1?'':(f.tipo_pix||'')), titular:(ks.length===1?'':(f.titular||''))}, itens:itens},
     criado_em:new Date().toISOString(), atualizado_em:new Date().toISOString()
   };
   REQS.push(r);
@@ -1537,6 +1612,156 @@ function gerarRelatorio(){
   }, 150);
 }
 
+/* ---- lançamentos para pagamento (financeiro) ---- */
+function relatorioPagamentos(){
+  var de = document.getElementById('relDe').value, ate = document.getElementById('relAte').value;
+  if(!de || !ate){ toast('Escolha o período (de / até).'); return; }
+  var ff = document.getElementById('relForn').value;
+  var st = document.getElementById('relStatus').value;
+  var stTx = {PENDENTE:'A PAGAR', SOLICITADO:'SOLICITADO', PAGO:'PAGO'};
+  var linhas = [];
+  MANUT.forEach(function(m){
+    if(st ? m.status!==st : m.status==='PAGO') return;   // sem filtro: só o que falta pagar
+    var dbase = m.vencimento || m.data;
+    if(dbase<de || dbase>ate) return;
+    if(ff && m.fornecedor_id!==ff) return;
+    var f = fornDe(m.fornecedor_id);
+    linhas.push({emp:m.empresa||'PLENART', venc:m.vencimento||'', data:m.data, veiculo:m.veiculo,
+      desc:m.descricao, forn:f?f.nome:'?', pix:m.pix||(f?f.pix:'')||'—', st:m.status, valor:+m.valor||0});
+  });
+  if(!linhas.length){ toast('Nenhum lançamento para pagar nesse período.'); return; }
+  linhas.sort(function(a,b){
+    if(a.emp!==b.emp) return a.emp<b.emp?-1:1;
+    var va=a.venc||'9999', vb=b.venc||'9999';
+    return va<vb?-1:(va>vb?1:0);
+  });
+  var h = '<div class="req-folha">'+
+    '<div class="cab">'+logoHTML()+'<h1>LANÇAMENTOS PARA PAGAMENTO</h1><div class="emp">Emitido em<br>'+dataBR(hojeISO())+'</div></div>'+
+    '<div class="linha"><span><b>Período:</b> '+dataBR(de)+' a '+dataBR(ate)+' (pela data de vencimento)</span></div>'+
+    (st?'<div class="linha"><span><b>Situação:</b> '+stTx[st]+'</span></div>':'<div class="linha"><span><b>Situação:</b> tudo que ainda não foi pago</span></div>');
+  var empAtual=null, sub=0, totGeral=0, abriu=false;
+  function fecha(){ if(abriu) h += '<tr class="total"><td colspan="5">SUBTOTAL '+empAtual+'</td><td class="v">'+fmt$(sub)+'</td></tr></table>'; }
+  linhas.forEach(function(l){
+    if(l.emp!==empAtual){
+      fecha();
+      empAtual=l.emp; sub=0; abriu=true;
+      h += '<h2>EMPRESA: '+esc(l.emp)+'</h2>'+
+        '<table><tr><th>Vencimento</th><th>Fornecedor</th><th>Chave PIX</th><th>Serviço</th><th>Situação</th><th class="v">Valor</th></tr>';
+    }
+    sub += l.valor; totGeral += l.valor;
+    h += '<tr><td>'+(l.venc?dataBR(l.venc):'—')+'</td><td>'+esc(l.forn)+'</td><td>'+esc(l.pix)+'</td>'+
+      '<td>'+esc(l.veiculo)+' — '+esc(l.desc)+' ('+dataBR(l.data)+')</td><td>'+stTx[l.st]+'</td><td class="v">'+fmt$(l.valor)+'</td></tr>';
+  });
+  fecha();
+  h += '<h2>RESUMO</h2><table><tr><td>Lançamentos</td><td class="v">'+linhas.length+'</td></tr>'+
+    '<tr class="total"><td>TOTAL A PAGAR</td><td class="v">'+fmt$(totGeral)+'</td></tr></table></div>';
+  document.getElementById('printArea').innerHTML = h;
+  document.body.classList.add('imprimindo');
+  setTimeout(function(){ window.print(); setTimeout(function(){ document.body.classList.remove('imprimindo'); }, 500); }, 150);
+}
+
+/* ---- carros de passeio ---- */
+var CARROS = ['ONIX UBP1A62','ONIX UBP1A28','SAVEIRO LTD6J05'];
+var USOS = [];
+function kmAtual(veic){
+  var km = 0;
+  USOS.forEach(function(u){
+    if(u.veiculo!==veic) return;
+    if(+u.km_retorno>km) km=+u.km_retorno;
+    if(+u.km_saida>km) km=+u.km_saida;
+  });
+  return km;
+}
+function emUso(veic){
+  return USOS.filter(function(u){ return u.veiculo===veic && u.status==='EM_USO'; })[0] || null;
+}
+function renderCarros(){
+  var selV = document.getElementById('cVeic'), vv = selV.value;
+  var ops = CARROS.map(function(c){ return '<option>'+esc(c)+'</option>'; }).join('');
+  selV.innerHTML = ops; if(vv) selV.value = vv;
+  var selF = document.getElementById('cFiltro'), vf = selF.value;
+  selF.innerHTML = '<option value="">TODOS</option>'+ops; if(vf) selF.value = vf;
+  if(!document.getElementById('cData').value) document.getElementById('cData').value = hojeISO();
+  /* resumo por carro */
+  var h='';
+  CARROS.forEach(function(c){
+    var u = emUso(c), km = kmAtual(c);
+    h += '<div class="mcard"><div class="l1"><b>🚗 '+esc(c)+'</b><span class="vl">'+(km?km.toLocaleString('pt-BR')+' km':'—')+'</span></div>'+
+      '<div class="l2">'+(u?'<b style="color:#b45309">EM USO</b> com '+esc(u.motorista)+' → '+esc(u.destino)+' (desde '+dataBR(u.data_saida)+')':'✔ Disponível no galpão')+'</div></div>';
+  });
+  document.getElementById('carrosResumo').innerHTML = h || '<p class="sub">Nenhum carro cadastrado.</p>';
+  /* lista de usos */
+  var filtro = selF.value;
+  var lista = USOS.slice().sort(function(a,b){ return a.data_saida<b.data_saida?1:-1; });
+  var h2='';
+  lista.forEach(function(u){
+    if(filtro && u.veiculo!==filtro) return;
+    var rodado = (u.km_retorno && u.km_saida) ? (+u.km_retorno - +u.km_saida) : null;
+    h2 += '<div class="mcard"><div class="l1"><b>'+esc(u.veiculo)+'</b>'+
+      (rodado!=null?'<span class="vl">'+rodado.toLocaleString('pt-BR')+' km rodados</span>':'<span class="stbadge stb-PENDENTE">EM USO</span>')+'</div>'+
+      '<div class="l2">'+dataBR(u.data_saida)+' · '+esc(u.motorista)+' ('+esc(u.motivo)+')<br>Destino: '+esc(u.destino)+
+      '<br>KM saída: '+(+u.km_saida).toLocaleString('pt-BR')+(u.km_retorno?' · KM retorno: '+(+u.km_retorno).toLocaleString('pt-BR')+(u.data_retorno?' em '+dataBR(u.data_retorno):''):'')+'</div>';
+    if(u.status==='EM_USO'){
+      h2 += '<div class="acoes" style="align-items:center"><input type="number" id="kmret-'+u.id+'" placeholder="KM no retorno" style="flex:1; padding:8px; border:1px solid var(--line); border-radius:7px; font-size:13px">'+
+        '<button onclick="registraRetorno(\''+u.id+'\')" style="background:#dcfce7">✔ RETORNOU</button></div>';
+    } else {
+      h2 += '<div class="acoes"><button onclick="tiraUso(\''+u.id+'\')" style="background:#fee2e2">✕</button></div>';
+    }
+    h2 += '</div>';
+  });
+  document.getElementById('usosLista').innerHTML = h2 || '<p class="sub">Nenhum uso registrado.</p>';
+}
+function registraSaida(){
+  var veic = document.getElementById('cVeic').value;
+  var mot = document.getElementById('cMot').value.trim().toUpperCase();
+  var dest = document.getElementById('cDestino').value.trim().toUpperCase();
+  var motivo = document.getElementById('cMotivo').value;
+  var data = document.getElementById('cData').value;
+  var km = parseFloat(document.getElementById('cKm').value);
+  if(!veic){ toast('Escolha o carro.'); return; }
+  if(emUso(veic)){ toast('Esse carro já está EM USO — registre o retorno primeiro.'); return; }
+  if(!mot){ toast('Quem levou o carro?'); return; }
+  if(!dest){ toast('Para onde o carro foi?'); return; }
+  if(!data){ toast('Coloque a data.'); return; }
+  if(!(km>=0) || document.getElementById('cKm').value===''){ toast('Coloque o KM do painel na saída.'); return; }
+  var ultimo = kmAtual(veic);
+  if(ultimo && km < ultimo){ toast('Atenção: o KM informado ('+km+') é menor que o último registrado ('+ultimo+'). Confira o painel.'); }
+  var u = {id:novoId('u'), veiculo:veic, motorista:mot, destino:dest, motivo:motivo,
+    data_saida:data, km_saida:km, km_retorno:null, data_retorno:null, status:'EM_USO',
+    criado_em:new Date().toISOString(), atualizado_em:new Date().toISOString()};
+  USOS.push(u);
+  enfileira({t:'up', tab:'mot_carros_uso', pk:'id', row:u});
+  document.getElementById('cMot').value=''; document.getElementById('cDestino').value=''; document.getElementById('cKm').value='';
+  salvaCache(); renderCarros();
+  toast(veic+' saiu com '+mot+'.');
+}
+function registraRetorno(id){
+  var u = USOS.filter(function(x){return x.id===id;})[0]; if(!u) return;
+  var km = parseFloat(document.getElementById('kmret-'+id).value);
+  if(!(km>=0) || document.getElementById('kmret-'+id).value===''){ toast('Coloque o KM do painel no retorno.'); return; }
+  if(km < +u.km_saida){ toast('O KM do retorno ('+km+') não pode ser menor que o da saída ('+u.km_saida+').'); return; }
+  u.km_retorno = km; u.data_retorno = hojeISO(); u.status='DEVOLVIDO'; u.atualizado_em=new Date().toISOString();
+  enfileira({t:'up', tab:'mot_carros_uso', pk:'id', row:u});
+  salvaCache(); renderCarros();
+  toast(u.veiculo+' devolvido: '+(km - +u.km_saida).toLocaleString('pt-BR')+' km rodados.');
+}
+function tiraUso(id){
+  if(!confirm('Excluir esse registro de uso?')) return;
+  USOS = USOS.filter(function(x){return x.id!==id;});
+  enfileira({t:'del', tab:'mot_carros_uso', pk:'id', val:id});
+  salvaCache(); renderCarros();
+}
+function addCarro(){
+  var n = document.getElementById('cNovo').value.trim().toUpperCase();
+  if(!n){ toast('Escreva o nome/placa do carro.'); return; }
+  if(CARROS.indexOf(n)>=0){ toast('Esse carro já está na lista.'); return; }
+  CARROS.push(n);
+  enfileira({t:'up', tab:'mot_config', pk:'chave', row:{chave:'carros', dados:{lista:CARROS}, atualizado_em:new Date().toISOString()}});
+  document.getElementById('cNovo').value='';
+  salvaCache(); renderCarros();
+  toast(n+' cadastrado.');
+}
+
 /* prestadores da planilha FORNECEDORES_FROTA — entram sozinhos na primeira vez */
 var SEED_FORN = [{"nome": "MC REFRIGERAÇÃOE ELETRICA AUTOMOTIVA - MAYCON A CASTRO ( ITAU)", "pix": "17025282782", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "ALVAIR & ALESSANDRO", "pix": "21999713050", "contato": "", "cpfcnpj": "", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "DUDA PNEUS", "pix": "29446785000102", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "MARCOS PAULO CARVALHO - SIRI TRUCK", "pix": "21971384939", "contato": "", "cpfcnpj": "22.417.759/0001-07", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "REFORMAUTO-REFORMADORA DE VEICULOS DE R B LTDA", "pix": "BANCO DO BRASIL AG:0627-0 C/C:1133-9", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "RICO REBOQUE DE REMOÇÃO E GUARDA LTDA", "pix": "ITAU: AGENCIA: 3133 C.C 52470-6", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "RONALDO XAVIER PEREIRA - LAVADOR POSTO OLIVEIRA RIO BONITO", "pix": "0 2216998729", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "SCAP D ANICA PECAS E ACESSORIOS", "pix": "31146665000131", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "SERVICOS DE DE REFORMAS - GENERAL REFOREN", "pix": "20517719000101", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "PAULO RICARDO ( POSTO OLIVEIRA- BORRACHEIRO)", "pix": "21998711450", "contato": "", "cpfcnpj": "", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "BURUNGA / BORRACHEIRO", "pix": "16850587/0001-68", "contato": "", "cpfcnpj": "16850587000168", "tipo_pix": "CNPJ", "titular": ""}, {"nome": "LUIZ LAVADOR ( CARLOS PEREIRA JUSTINO)", "pix": "21972584843", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "REFORMADORA OPÇÃO ( ANDERSON PIRES DA CUNHA)", "pix": "21972884517", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "WILLIAN SIQUEIRA ( BORRACJHEIRO RIO BONITO)", "pix": "14967377000129", "contato": "21973355872", "cpfcnpj": "14967377000129", "tipo_pix": "CNPJ", "titular": ""}, {"nome": "AUTO SOCORRO RIBEIRO ( MARILANE CONCEICAO GUERRA RIBEIRO)", "pix": "21996595357", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "MUNDO DO CAMINHAO", "pix": "11726521000147", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "DIESEL BELO ( RAFAEL DA SILVA MACHADO - EM FRENTE A SAMU)", "pix": "DIESELBELO@GMAIL.COM", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "ERINALDO PEREIRA LEMOS ( G LEMOS )", "pix": "41178840000126", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "ALEX SIQUEIRA FERREIRA( BORRACHEIRO RIO BONITO)", "pix": "21997986795", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "BRAVO LOCACAO", "pix": "43592966000178", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "REFORMADORA OPCAO(OFICINA DE NORATO)", "pix": "21 972884517", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "BORRACHARIA DOS CAMINHONEIROS ( BRUNO DE SOUZA)", "pix": "", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "GENERAL REFORM ( FABINHO LAVAJATO)", "pix": "205177190001-01", "contato": "2199750511", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "BRUNO DE SOUZA MOTA ORLANDO ( BORRACHARIA DOS CAMINHONEIROS)", "pix": "CNPJ 115310630001 90", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "CHIRIÚ ELETRICISTA ( ALOISIO DA SILVA FREITAS )", "pix": "21995631381", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "SILVIO LOPES PEREIRA _CPF 012 787 577 83( OFICINA BOQUEIRÃO)", "pix": "Banco mercado pago  Conta 10848202567", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "GENIVALDO SILVA PINTO ( MECANICO)", "pix": "7265863747", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "RENOCASON EVENTOS E MANUTENCAO(MAQ. VULCANIZAÇÃO)", "pix": "16.848.424.0001-40", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "CLEZIO ( BATERIAS)", "pix": "", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "PAI E FILHO PINTURA AUTOMOTIVA ( RIO DO OURO)(PEDRO LUCAS DE OLIVEIRA MENDONCA)", "pix": "21967318884", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "LEONARDO ALEXANDRIA - LEONARDO ALEXANDRIA AMARO( MAN. EMPILHADEIRA", "pix": "1165294877", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "CABELINHO(LAVADOR)AUTO ESTETICA", "pix": "21989499542", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "LAVA JATO DO PIAUI - LAVA JATO DO PIAUI (CARLOS EDUARDO PEREIRA)", "pix": "21971318555", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "SOS PAI E FILHO ( TRANSPORTADORA EMPILHADEIRA)", "pix": "61973538000177", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "ATR PECAS DIESEL", "pix": "54368486000144", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "ALPM MAT DE CONSTRUCAO", "pix": "568743000162", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "JOAO MARCOS REIS AZEVEDO", "pix": "21997264921", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "MW DIAGNOSTICOS DIESEL REPAIR ( MURILO)", "pix": "2259352000107", "contato": "21993000270", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "O JARDINEIRO MAQUINAS E EQUIP AGRICOLAS LTDA", "pix": "21999921264", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "TATIANA CONCEICAO DE SOUZA RODRIGUES", "pix": "21999921264", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "JESSE MENDES", "pix": "21 98179-6415", "contato": "", "cpfcnpj": "", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "ALFA ACESSÓRIOS E PECA EM GERAL", "pix": "FINANCEIROALFRB@GMAIL.COM", "contato": "", "cpfcnpj": "493666460001-86", "tipo_pix": "E-MAIL", "titular": ""}, {"nome": "LUIZ ERLI BALBINO", "pix": "17429154778", "contato": "", "cpfcnpj": "030.270.467-13", "tipo_pix": "CPF", "titular": "LULEANR ALVES BALBINO"}, {"nome": "ROGERIO DA SILVA RODRIGUES ( ROGERINHO)", "pix": "35aa47bb-4f2d-4645-93d8-96ef3d58464e", "contato": "", "cpfcnpj": "", "tipo_pix": "CPF", "titular": "WIVERTON DA SILVA PEREIRA"}, {"nome": "KAILANE MARTINS", "pix": "KAILANNYM04@GMAIL.COM ( BRADESCO)", "contato": "", "cpfcnpj": "15051329756", "tipo_pix": "EMAIL", "titular": ""}, {"nome": "PAULO HENRIQUE CASTRO DE ANDRADE", "pix": "08171820719", "contato": "", "cpfcnpj": "08171820719", "tipo_pix": "CPF", "titular": ""}, {"nome": "RICARDO ALEXANDRE DE OLIVEIRA GOMES", "pix": "21 99937 7500", "contato": "", "cpfcnpj": "086.756.387-79", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "IURY MECANICA EM GERAL LTDA", "pix": "5705901200109", "contato": "", "cpfcnpj": "57.059.0120001.09", "tipo_pix": "CNPJ", "titular": ""}, {"nome": "JOSE NILO DA SILVA", "pix": "21999326605", "contato": "", "cpfcnpj": "783.944.497-00", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "MARCOS PAULO FERREIRA NASCIMENTO", "pix": "21 99574-9009", "contato": "", "cpfcnpj": "18274187709", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "LEANDRO PELEGRINO DA MATA", "pix": "21 99608-6386", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "RENATA CARVALHO CORDEIRO", "pix": "14786089788", "contato": "", "cpfcnpj": "14786089788", "tipo_pix": "CPF", "titular": ""}, {"nome": "ROBSON DE MELO VOGEL", "pix": "24 99988-8849", "contato": "", "cpfcnpj": "", "tipo_pix": "CELULAR", "titular": ""}, {"nome": "VINICIUS MARINHO ANTUNES", "pix": "10673797708", "contato": "", "cpfcnpj": "", "tipo_pix": "CPF", "titular": ""}, {"nome": "FRANCISMAR CAMPOS RIBEIRO COMERCIO DE RADIADORES,COLMEIAS E SERVIÇOS", "pix": "12193384000194", "contato": "", "cpfcnpj": "12193384000194", "tipo_pix": "CNPJ", "titular": ""}, {"nome": "BARNATO COMERCIO DE PECAS E VEICULOS LTDA", "pix": "BARNATO@BARNATO.COM.BR", "contato": "", "cpfcnpj": "02.645.244.0001/57", "tipo_pix": "EMAIL", "titular": ""}, {"nome": "GEOVANE RIBEIRO", "pix": "019.087.467-85", "contato": "", "cpfcnpj": "019.087.467-85", "tipo_pix": "CPF", "titular": ""}, {"nome": "MATHEUS GABRIEL MARTINS CAETANO", "pix": "21997771769", "contato": "", "cpfcnpj": "", "tipo_pix": "", "titular": ""}, {"nome": "MAURO TORNEIRO MECANICO ( LEONARDO ALEXANDRIA AMARO", "pix": "21992484979", "contato": "", "cpfcnpj": "41.9872510001-99", "tipo_pix": "CELULAR", "titular": "LEONARDO AMARO"}];
 function normNome(n){
@@ -1632,7 +1857,7 @@ function arrumaPrestadores(){
 /* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
 function diagnostico(){
   var res = [];
-  res.push('ℹ Versão do sistema: v16 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
+  res.push('ℹ Versão do sistema: v17 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
   res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
     : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
   var terminou = false;
