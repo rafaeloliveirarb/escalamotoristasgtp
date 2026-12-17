@@ -156,7 +156,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v17</small></h1>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v18</small></h1>
   <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
@@ -353,7 +353,11 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
         <label class="f"><i>Data da saída</i><input type="date" id="cData"></label>
         <label class="f"><i>KM na saída</i><input type="number" id="cKm" placeholder="KM do painel"></label>
       </div>
-      <button class="btn bloco" onclick="registraSaida()">REGISTRAR SAÍDA</button>
+      <div class="f2">
+        <label class="f"><i>KM na volta (se já voltou)</i><input type="number" id="cKmVolta" placeholder="Deixe vazio se ainda está na rua"></label>
+        <label class="f"><i>Data da volta</i><input type="date" id="cDataVolta"></label>
+      </div>
+      <button class="btn bloco" onclick="registraSaida()">REGISTRAR</button>
     </div>
     <div class="panel">
       <h2>📋 Usos</h2>
@@ -1726,14 +1730,28 @@ function registraSaida(){
   if(!(km>=0) || document.getElementById('cKm').value===''){ toast('Coloque o KM do painel na saída.'); return; }
   var ultimo = kmAtual(veic);
   if(ultimo && km < ultimo){ toast('Atenção: o KM informado ('+km+') é menor que o último registrado ('+ultimo+'). Confira o painel.'); }
+  /* km da volta já preenchido = viagem que já terminou */
+  var kmVoltaTxt = document.getElementById('cKmVolta').value;
+  var kmVolta = parseFloat(kmVoltaTxt);
+  var dataVolta = document.getElementById('cDataVolta').value;
+  var jaVoltou = kmVoltaTxt !== '';
+  if(jaVoltou){
+    if(!(kmVolta>=0)){ toast('KM da volta inválido.'); return; }
+    if(kmVolta < km){ toast('O KM da volta ('+kmVolta+') não pode ser menor que o da saída ('+km+').'); return; }
+    if(dataVolta && dataVolta < data){ toast('A data da volta não pode ser antes da saída.'); return; }
+  }
   var u = {id:novoId('u'), veiculo:veic, motorista:mot, destino:dest, motivo:motivo,
-    data_saida:data, km_saida:km, km_retorno:null, data_retorno:null, status:'EM_USO',
+    data_saida:data, km_saida:km,
+    km_retorno: jaVoltou?kmVolta:null,
+    data_retorno: jaVoltou?(dataVolta||data):null,
+    status: jaVoltou?'DEVOLVIDO':'EM_USO',
     criado_em:new Date().toISOString(), atualizado_em:new Date().toISOString()};
   USOS.push(u);
   enfileira({t:'up', tab:'mot_carros_uso', pk:'id', row:u});
   document.getElementById('cMot').value=''; document.getElementById('cDestino').value=''; document.getElementById('cKm').value='';
+  document.getElementById('cKmVolta').value=''; document.getElementById('cDataVolta').value='';
   salvaCache(); renderCarros();
-  toast(veic+' saiu com '+mot+'.');
+  toast(jaVoltou ? (veic+': viagem registrada, '+(kmVolta-km).toLocaleString('pt-BR')+' km rodados.') : (veic+' saiu com '+mot+'.'));
 }
 function registraRetorno(id){
   var u = USOS.filter(function(x){return x.id===id;})[0]; if(!u) return;
@@ -1857,7 +1875,7 @@ function arrumaPrestadores(){
 /* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
 function diagnostico(){
   var res = [];
-  res.push('ℹ Versão do sistema: v17 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
+  res.push('ℹ Versão do sistema: v18 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
   res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
     : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
   var terminou = false;
