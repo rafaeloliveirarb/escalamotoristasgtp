@@ -156,7 +156,7 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
 <body>
 
 <div class="topo">
-  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v18</small></h1>
+  <h1>🚚 ESCALA DE MOTORISTAS <small>Grupo Tendas Plenart · v19</small></h1>
   <span class="nuvem" id="nuvem" onclick="diagnostico()" style="cursor:pointer" title="Toque para testar a conexão">☁ …</span>
   <div class="mesnav">
     <button onclick="mudaMes(-1)">‹</button>
@@ -261,6 +261,10 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
         <label class="f"><i>Empresa do pagamento</i><select id="mEmp"><option>PLENART</option><option>NOVA TENDAS</option></select></label>
         <label class="f"><i>Data de vencimento</i><input type="date" id="mVenc"></label>
       </div>
+      <div class="f2">
+        <label class="f"><i>Tem nota fiscal?</i><select id="mNF"><option value="NAO">SEM NOTA FISCAL</option><option value="SIM">COM NOTA FISCAL</option></select></label>
+        <label class="f"><i>Nº da nota (se tiver)</i><input id="mNFnum"></label>
+      </div>
       <button class="btn bloco" id="mBtn" onclick="salvaManut()">LANÇAR MANUTENÇÃO</button>
       <button class="btn cinza bloco hide" id="mCancela" style="margin-top:8px" onclick="cancelaEdicao()">CANCELAR EDIÇÃO</button>
     </div>
@@ -309,8 +313,8 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
       <h2>📊 Relatório de manutenções</h2>
       <p class="sub">Escolha o período e como quer o relatório. Ele sai pronto para imprimir ou salvar em PDF.</p>
       <div class="f2">
-        <label class="f"><i>De</i><input type="date" id="relDe"></label>
-        <label class="f"><i>Até</i><input type="date" id="relAte"></label>
+        <label class="f"><i>De</i><input type="date" id="relDe" onchange="renderSelPag()"></label>
+        <label class="f"><i>Até</i><input type="date" id="relAte" onchange="renderSelPag()"></label>
       </div>
       <label class="f"><i>O período vale para</i><select id="relBase">
         <option value="SERVICO">Data do serviço</option>
@@ -318,8 +322,8 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
         <option value="VENCIMENTO">Data de vencimento da solicitação</option>
       </select></label>
       <div class="f2">
-        <label class="f"><i>Prestador</i><select id="relForn"></select></label>
-        <label class="f"><i>Situação</i><select id="relStatus">
+        <label class="f"><i>Prestador</i><select id="relForn" onchange="renderSelPag()"></select></label>
+        <label class="f"><i>Situação</i><select id="relStatus" onchange="renderSelPag()">
           <option value="">TODAS</option><option value="PENDENTE">A PAGAR</option>
           <option value="SOLICITADO">SOLICITADO</option><option value="PAGO">PAGAS</option>
         </select></label>
@@ -332,6 +336,16 @@ table.grade{border-collapse:separate; border-spacing:0; width:max-content; min-w
       <button class="btn lar bloco" onclick="gerarRelatorio()">🖨 EMITIR RELATÓRIO</button>
       <button class="btn verde bloco" style="margin-top:8px" onclick="relatorioPagamentos()">💰 LANÇAMENTOS PARA PAGAMENTO (financeiro)</button>
       <p class="sub" style="margin-top:6px">O de pagamentos sai por empresa (Plenart / Nova Tendas), na ordem do vencimento, com a chave PIX de cada lançamento.</p>
+    </div>
+    <div class="panel">
+      <h2>☑ Serviços lançados — marque o que quer imprimir</h2>
+      <p class="sub">A lista segue os filtros de cima (período pelo vencimento, prestador e situação).</p>
+      <div style="display:flex; gap:8px; margin-bottom:8px">
+        <button class="btn cinza" style="flex:1; padding:8px" onclick="selPagTodos(true)">MARCAR TODOS</button>
+        <button class="btn cinza" style="flex:1; padding:8px" onclick="selPagTodos(false)">DESMARCAR</button>
+      </div>
+      <div id="selPagLista"></div>
+      <button class="btn verde bloco" style="margin-top:10px" onclick="imprimirMarcados()">🖨 IMPRIMIR OS MARCADOS</button>
     </div>
   </div>
 
@@ -1178,9 +1192,11 @@ function renderFrota(){
   if(!document.getElementById('sv-rel').classList.contains('hide')){
     montaSelForn();
     if(!document.getElementById('relDe').value){
-      document.getElementById('relDe').value = hojeISO().slice(0,7)+'-01';
-      document.getElementById('relAte').value = hojeISO();
+      var dm = diasDoMes(hojeISO().slice(0,7));
+      document.getElementById('relDe').value = dm[0];
+      document.getElementById('relAte').value = dm[dm.length-1];
     }
+    renderSelPag();
   }
 }
 function fornOrdenado(){
@@ -1216,6 +1232,8 @@ function salvaManut(){
   var emp  = document.getElementById('mEmp').value;
   var venc = document.getElementById('mVenc').value;
   var pix  = document.getElementById('mPix').value.trim();
+  var nf   = document.getElementById('mNF').value;
+  var nfn  = document.getElementById('mNFnum').value.trim();
   if(!data){ toast('Coloque a data.'); return; }
   if(!veic){ toast('Coloque o veículo ou equipamento.'); return; }
   if(!fid){ toast('Escolha o prestador de serviço (cadastre na aba PRESTADORES se precisar).'); return; }
@@ -1226,11 +1244,11 @@ function salvaManut(){
     m = MANUT.filter(function(x){return x.id===editManutId;})[0];
     if(!m) return;
     m.data=data; m.veiculo=veic; m.fornecedor_id=fid; m.descricao=desc; m.valor=val; m.obra=obra;
-    m.empresa=emp; m.vencimento=venc||null; m.pix=pix;
+    m.empresa=emp; m.vencimento=venc||null; m.pix=pix; m.nf=nf; m.nf_num=nfn;
     m.atualizado_em=new Date().toISOString();
   }else{
     m = {id:novoId('m'), data:data, veiculo:veic, fornecedor_id:fid, descricao:desc, valor:val, obra:obra,
-         empresa:emp, vencimento:venc||null, pix:pix,
+         empresa:emp, vencimento:venc||null, pix:pix, nf:nf, nf_num:nfn,
          status:'PENDENTE', requisicao_id:'', criado_em:new Date().toISOString(), atualizado_em:new Date().toISOString()};
     MANUT.push(m);
   }
@@ -1260,6 +1278,8 @@ function editaManut(id){
   document.getElementById('mObra').value = m.obra||'';
   document.getElementById('mEmp').value = m.empresa||'PLENART';
   document.getElementById('mVenc').value = m.vencimento||'';
+  document.getElementById('mNF').value = m.nf||'NAO';
+  document.getElementById('mNFnum').value = m.nf_num||'';
   document.getElementById('mPix').value = m.pix || (fornDe(m.fornecedor_id)||{}).pix || '';
   document.getElementById('mBtn').textContent = 'SALVAR ALTERAÇÃO';
   document.getElementById('mCancela').classList.remove('hide');
@@ -1275,6 +1295,8 @@ function cancelaEdicao(){
   document.getElementById('mForn').value = '';
   document.getElementById('mPix').value = '';
   document.getElementById('mVenc').value = '';
+  document.getElementById('mNF').value = 'NAO';
+  document.getElementById('mNFnum').value = '';
   document.getElementById('mBtn').textContent = 'LANÇAR MANUTENÇÃO';
   document.getElementById('mCancela').classList.add('hide');
 }
@@ -1299,7 +1321,7 @@ function renderManut(){
     var pixUso = m.pix || (f?f.pix:'') || '';
     h += '<div class="mcard"><div class="l1"><b>'+esc(m.veiculo)+'</b><span class="vl">'+fmt$(m.valor)+'</span></div>'+
       '<div class="l2">'+dataBR(m.data)+' · '+esc(m.descricao)+'<br>'+(f?esc(f.nome):'?')+(m.obra?' · Obra: '+esc(m.obra):'')+
-      '<br>'+esc(m.empresa||'PLENART')+(m.vencimento?' · vence '+dataBR(m.vencimento):' · sem vencimento')+
+      '<br>'+esc(m.empresa||'PLENART')+(m.vencimento?' · vence '+dataBR(m.vencimento):' · sem vencimento')+' · '+(m.nf==='SIM'?('✔ NF'+(m.nf_num?' nº '+esc(m.nf_num):'')):'sem nota fiscal')+
       (pixUso?'<br>PIX: '+esc(pixUso)+(m.pix && f && m.pix!==f.pix?' <b style="color:#b45309">(chave trocada neste pagamento)</b>':''):'')+'</div>'+
       '<div class="acoes"><span class="stbadge stb-'+m.status+'">'+(m.status==='PENDENTE'?'A PAGAR':m.status==='SOLICITADO'?'SOLICITADO':'PAGO')+'</span>'+
       (m.status==='PENDENTE'?'<button onclick="editaManut(\''+m.id+'\')">✏ Editar</button><button onclick="tiraManut(\''+m.id+'\')" style="background:#fee2e2">✕</button>':'')+
@@ -1405,6 +1427,15 @@ function renderReqItens(){
   document.getElementById('rVenc').value = vencs[0] || document.getElementById('rVenc').value || hojeISO();
   var emps = {}; pend.forEach(function(m){ if(m.empresa) emps[m.empresa]=1; });
   if(Object.keys(emps).length===1) document.getElementById('rEmp').value = Object.keys(emps)[0];
+  /* nota fiscal lançada nos serviços já vem marcada na solicitação */
+  var comNF = pend.filter(function(m){ return m.nf==='SIM'; });
+  if(comNF.length===pend.length && pend.length){
+    document.getElementById('rDoc').value='NF';
+    document.getElementById('rDocNum').value = comNF.map(function(m){return m.nf_num;}).filter(Boolean).join(', ');
+  } else {
+    document.getElementById('rDoc').value='SEM';
+    document.getElementById('rDocNum').value='';
+  }
   var obras = {}; pend.forEach(function(m){ if(m.obra) obras[m.obra]=1; });
   document.getElementById('rObra').value = Object.keys(obras).join(' ; ') || 'FROTA';
   somaReq();
@@ -1617,32 +1648,37 @@ function gerarRelatorio(){
 }
 
 /* ---- lançamentos para pagamento (financeiro) ---- */
-function relatorioPagamentos(){
+var ST_PAG_TX = {PENDENTE:'A PAGAR', SOLICITADO:'SOLICITADO', PAGO:'PAGO'};
+function linhasPagamento(incluiPagos){
   var de = document.getElementById('relDe').value, ate = document.getElementById('relAte').value;
-  if(!de || !ate){ toast('Escolha o período (de / até).'); return; }
+  if(!de || !ate) return null;
   var ff = document.getElementById('relForn').value;
   var st = document.getElementById('relStatus').value;
-  var stTx = {PENDENTE:'A PAGAR', SOLICITADO:'SOLICITADO', PAGO:'PAGO'};
   var linhas = [];
   MANUT.forEach(function(m){
-    if(st ? m.status!==st : m.status==='PAGO') return;   // sem filtro: só o que falta pagar
+    if(st ? m.status!==st : (!incluiPagos && m.status==='PAGO')) return;
     var dbase = m.vencimento || m.data;
     if(dbase<de || dbase>ate) return;
     if(ff && m.fornecedor_id!==ff) return;
     var f = fornDe(m.fornecedor_id);
-    linhas.push({emp:m.empresa||'PLENART', venc:m.vencimento||'', data:m.data, veiculo:m.veiculo,
-      desc:m.descricao, forn:f?f.nome:'?', pix:m.pix||(f?f.pix:'')||'—', st:m.status, valor:+m.valor||0});
+    linhas.push({id:m.id, emp:m.empresa||'PLENART', venc:m.vencimento||'', data:m.data, veiculo:m.veiculo,
+      desc:m.descricao, forn:f?f.nome:'?', pix:m.pix||(f?f.pix:'')||'—', st:m.status, valor:+m.valor||0,
+      nf:(m.nf==='SIM' ? 'NF'+(m.nf_num?' nº '+m.nf_num:'') : 'sem nota')});
   });
-  if(!linhas.length){ toast('Nenhum lançamento para pagar nesse período.'); return; }
   linhas.sort(function(a,b){
     if(a.emp!==b.emp) return a.emp<b.emp?-1:1;
     var va=a.venc||'9999', vb=b.venc||'9999';
-    return va<vb?-1:(va>vb?1:0);
+    if(va!==vb) return va<vb?-1:1;
+    return a.forn<b.forn?-1:1;
   });
+  return linhas;
+}
+function montaFolhaPagamentos(linhas, situacaoTx){
+  var de = document.getElementById('relDe').value, ate = document.getElementById('relAte').value;
   var h = '<div class="req-folha">'+
     '<div class="cab">'+logoHTML()+'<h1>LANÇAMENTOS PARA PAGAMENTO</h1><div class="emp">Emitido em<br>'+dataBR(hojeISO())+'</div></div>'+
     '<div class="linha"><span><b>Período:</b> '+dataBR(de)+' a '+dataBR(ate)+' (pela data de vencimento)</span></div>'+
-    (st?'<div class="linha"><span><b>Situação:</b> '+stTx[st]+'</span></div>':'<div class="linha"><span><b>Situação:</b> tudo que ainda não foi pago</span></div>');
+    '<div class="linha"><span><b>Situação:</b> '+situacaoTx+'</span></div>';
   var empAtual=null, sub=0, totGeral=0, abriu=false;
   function fecha(){ if(abriu) h += '<tr class="total"><td colspan="5">SUBTOTAL '+empAtual+'</td><td class="v">'+fmt$(sub)+'</td></tr></table>'; }
   linhas.forEach(function(l){
@@ -1654,14 +1690,48 @@ function relatorioPagamentos(){
     }
     sub += l.valor; totGeral += l.valor;
     h += '<tr><td>'+(l.venc?dataBR(l.venc):'—')+'</td><td>'+esc(l.forn)+'</td><td>'+esc(l.pix)+'</td>'+
-      '<td>'+esc(l.veiculo)+' — '+esc(l.desc)+' ('+dataBR(l.data)+')</td><td>'+stTx[l.st]+'</td><td class="v">'+fmt$(l.valor)+'</td></tr>';
+      '<td>'+esc(l.veiculo)+' — '+esc(l.desc)+' ('+dataBR(l.data)+' · '+esc(l.nf)+')</td><td>'+ST_PAG_TX[l.st]+'</td><td class="v">'+fmt$(l.valor)+'</td></tr>';
   });
   fecha();
   h += '<h2>RESUMO</h2><table><tr><td>Lançamentos</td><td class="v">'+linhas.length+'</td></tr>'+
-    '<tr class="total"><td>TOTAL A PAGAR</td><td class="v">'+fmt$(totGeral)+'</td></tr></table></div>';
+    '<tr class="total"><td>TOTAL</td><td class="v">'+fmt$(totGeral)+'</td></tr></table></div>';
   document.getElementById('printArea').innerHTML = h;
   document.body.classList.add('imprimindo');
   setTimeout(function(){ window.print(); setTimeout(function(){ document.body.classList.remove('imprimindo'); }, 500); }, 150);
+}
+function relatorioPagamentos(){
+  var linhas = linhasPagamento(false);
+  if(!linhas){ toast('Escolha o período (de / até).'); return; }
+  if(!linhas.length){ toast('Nenhum lançamento para pagar nesse período.'); return; }
+  var st = document.getElementById('relStatus').value;
+  montaFolhaPagamentos(linhas, st?ST_PAG_TX[st]:'tudo que ainda não foi pago');
+}
+function renderSelPag(){
+  var box = document.getElementById('selPagLista');
+  if(!box) return;
+  var linhas = linhasPagamento(true);
+  if(!linhas || !linhas.length){ box.innerHTML='<p class="sub">Nenhum serviço lançado nesse período com esses filtros.</p>'; return; }
+  var h='';
+  linhas.forEach(function(l){
+    h += '<label class="chkitem"><input type="checkbox" class="selpag" checked value="'+l.id+'">'+
+      '<span class="d"><b>'+esc(l.forn)+'</b> — '+esc(l.veiculo)+' · '+esc(l.desc)+
+      '<br><small>'+esc(l.emp)+' · '+(l.venc?'vence '+dataBR(l.venc):'sem vencimento')+' · '+esc(l.nf)+' · '+ST_PAG_TX[l.st]+' · PIX: '+esc(l.pix)+'</small></span>'+
+      '<span class="v">'+fmt$(l.valor)+'</span></label>';
+  });
+  box.innerHTML = h;
+}
+function selPagTodos(v){
+  var cks = document.querySelectorAll('#selPagLista input.selpag');
+  for(var i=0;i<cks.length;i++) cks[i].checked = v;
+}
+function imprimirMarcados(){
+  var cks = document.querySelectorAll('#selPagLista input.selpag');
+  var ids = {};
+  var n=0;
+  for(var i=0;i<cks.length;i++) if(cks[i].checked){ ids[cks[i].value]=1; n++; }
+  if(!n){ toast('Marque pelo menos um serviço.'); return; }
+  var linhas = (linhasPagamento(true)||[]).filter(function(l){ return ids[l.id]; });
+  montaFolhaPagamentos(linhas, 'serviços marcados na tela ('+n+')');
 }
 
 /* ---- carros de passeio ---- */
@@ -1875,7 +1945,7 @@ function arrumaPrestadores(){
 /* ================== DIAGNÓSTICO (toque no aviso da nuvem) ================== */
 function diagnostico(){
   var res = [];
-  res.push('ℹ Versão do sistema: v18 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
+  res.push('ℹ Versão do sistema: v19 · chave: '+(NUVEM.key.indexOf('sb_')===0 ? 'nova (sb_publishable…'+NUVEM.key.slice(-4)+')' : 'ANTIGA (eyJ…) — essa página ainda é a versão velha, suba o arquivo novo'));
   res.push(window.supabase ? '✔ Biblioteca de sincronização carregou'
     : '✘ A biblioteca NÃO carregou — a internet daí está bloqueando o cdn.jsdelivr.net');
   var terminou = false;
